@@ -10,18 +10,17 @@ public class GenericMain {
         childList.forEach(Parent::print);
     }
 
-}
-
-class Parent {
-    public void print() {
-        System.out.println("parent");
+    static class Parent {
+        public void print() {
+            System.out.println("parent");
+        }
     }
-}
 
-class Child extends Parent {
-    @Override
-    public void print() {
-        System.out.println("child");
+    static class Child extends Parent {
+        @Override
+        public void print() {
+            System.out.println("child");
 
+        }
     }
 }
