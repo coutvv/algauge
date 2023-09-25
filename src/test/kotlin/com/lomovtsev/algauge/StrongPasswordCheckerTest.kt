@@ -1,8 +1,7 @@
 package com.lomovtsev.algauge
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-
-import org.junit.jupiter.api.Assertions.*
 
 class StrongPasswordCheckerTest {
 
@@ -19,7 +18,7 @@ class StrongPasswordCheckerTest {
     }
 
     @Test
-    fun testWeakSizePassword() { // TODO: fix it
+    fun testWeakSizePassword() {
         val pass = "a"
 
         assertEquals(
@@ -29,12 +28,32 @@ class StrongPasswordCheckerTest {
     }
 
     @Test
-    fun testWeakLargeSizePassword() { // TODO: fix it
+    fun testWeakLargeSizePassword() {
         val pass = "abcdefghiabcdefghiabcdefghiabcdefghi123A"
 
         assertEquals(
             20,
             checker.strongPasswordChecker(pass)
+        )
+    }
+
+    @Test
+    fun testWeakLetterPassword() {
+        val pass = "absABCabs"
+
+        assertEquals(1, checker.strongPasswordChecker(pass))
+    }
+
+    @Test
+    fun testRowRulePassword() {
+        assertEquals(1, checker.strongPasswordChecker("Baaabb0"))
+    }
+
+    @Test
+    fun testDifficultRowAddRulePass() { // TODO: fix difficult cases
+        assertEquals(
+            1,
+            checker.strongPasswordChecker("B1aaa")
         )
     }
 }
