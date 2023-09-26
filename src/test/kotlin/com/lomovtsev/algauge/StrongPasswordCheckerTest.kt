@@ -7,53 +7,24 @@ class StrongPasswordCheckerTest {
 
     private val checker = StrongPasswordChecker()
 
-    @Test
-    fun testStrongPassword() {
-        val strongPassword = "1337C0d3"
-
-        assertEquals(
-            0,
-            checker.strongPasswordChecker(strongPassword)
-        )
-    }
-
-    @Test
-    fun testWeakSizePassword() {
-        val pass = "a"
-
-        assertEquals(
-            5,
-            checker.strongPasswordChecker(pass)
-        )
-    }
+    private val examples = mapOf(
+        "1337C0d3" to 0,
+        "a" to 5,
+        "abcdefghiabcdefghiabcdefghiabcdefghi123A" to 20,
+        "absABCabs" to 1,
+        "Baaabb0" to 1,
+        "B1aaa" to 1
+    )
 
     @Test
-    fun testWeakLargeSizePassword() {
-        val pass = "abcdefghiabcdefghiabcdefghiabcdefghi123A"
-
-        assertEquals(
-            20,
-            checker.strongPasswordChecker(pass)
-        )
+    fun testExamples() {
+        examples.forEach { pass, changes ->
+            assertEquals(
+                changes,
+                checker.strongPasswordChecker(pass),
+                "Failed with password: $pass"
+            )
+        }
     }
 
-    @Test
-    fun testWeakLetterPassword() {
-        val pass = "absABCabs"
-
-        assertEquals(1, checker.strongPasswordChecker(pass))
-    }
-
-    @Test
-    fun testRowRulePassword() {
-        assertEquals(1, checker.strongPasswordChecker("Baaabb0"))
-    }
-
-    @Test
-    fun testDifficultRowAddRulePass() { // TODO: fix difficult cases
-        assertEquals(
-            1,
-            checker.strongPasswordChecker("B1aaa")
-        )
-    }
 }
