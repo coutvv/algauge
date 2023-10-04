@@ -1,17 +1,18 @@
 package com.lomovtsev.algauge
 
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * https://leetcode.com/problems/strong-password-checker/
  */
 class StrongPasswordChecker {
     fun strongPasswordChecker(password: String): Int {
-        if (checkSizeRule(password) && checkSymbolRule(password) && noRowCharacterRule(password)) {
-            return 0
-        }
-        return PassCheck().countChanges(password)
+        return PassCheck(password).countChanges()
     }
 
     data class PassCheck(
+        val password: String,
         var hasUpperLetter: Boolean = false,
         var hasLowLetter: Boolean = false,
         var hasDigit: Boolean = false,
@@ -20,30 +21,69 @@ class StrongPasswordChecker {
         var lettersToRemove: Int = 0,
         var specialSymbols: Int = 0
     ) {
-        fun countChanges(password: String): Int {
-            var rowCount = 1
-            var currentRowChar: Char = password[0]
-            updateSymbolStatus(currentRowChar)
-            for (i in 1..<password.length) {
-                updateSymbolStatus(password[i])
-                if (password[i] == currentRowChar) {
-                    rowCount++
-                } else {
-                    lettersToReplace += rowCount / 3
-                    currentRowChar = password[i]
-                    rowCount = 1
+
+
+        fun countChanges(): Int {
+            var result = 0
+
+            val arr = checkSymRuleAndCountRow()
+
+            val symRuleMissing = countSymRule()
+            val size = password.length
+
+            if (size < 6) {
+                lettersToAdd = max(0, 6 - (size + symRuleMissing))
+                result += symRuleMissing + max(0, 6 - (size + symRuleMissing))
+            } else {
+                lettersToRemove = max(arr.size - 20, 0)
+                var overLen = max(arr.size - 20, 0)
+                result += overLen
+
+                if (overLen > 0) {
+                    for (k in 1..2) {
+                        for (i in arr.indices) {
+                            if (arr[i] < 3 || arr[i] % 3 != (k - 1)) {
+                                // continue
+                            } else {
+                                arr[i] -= min(overLen, k)
+                                overLen -= k
+                            }
+                        }
+                    }
                 }
+
+                var leftOver = 0
+                for (i in arr.indices) {
+                    if (arr[i] >= 3 && overLen > 0) {
+                        val need = arr[i] - 2
+                        arr[i] -= overLen
+                        overLen -= need
+                    }
+                    if (arr[i] >= 3) {
+                        leftOver += arr[i] / 3
+                    }
+                }
+                result += max(symRuleMissing, leftOver)
             }
-            lettersToReplace += rowCount / 3
-            if (password.length < 6) {
-                lettersToAdd = 6 - password.length
-            } else if (password.length > 20) {
-                lettersToRemove = password.length - 20
-            }
-            return countResult()
+
+            return result
         }
 
-        private fun countResult(): Int {
+        private fun checkSymRuleAndCountRow(): IntArray {
+            val arr = IntArray(password.length)
+            var i = 0
+            while (i < arr.size) {
+                updateSymbolStatus(password[i])
+                val j = i
+                while (i < password.length && password[i] == password[j]) {
+                    i++
+                }
+                arr[j] = i - j
+            }
+            return arr
+        }
+
+        private fun countSymRule(): Int {
             var letters = 3
             if (hasUpperLetter) {
                 letters--
@@ -54,12 +94,7 @@ class StrongPasswordChecker {
             if (hasDigit) {
                 letters--
             }
-            val additional = if (letters < lettersToAdd + lettersToReplace) {
-                0
-            } else {
-                letters - lettersToReplace - lettersToAdd
-            }
-            return lettersToRemove + lettersToAdd + lettersToReplace + additional
+            return letters
         }
 
         private fun updateSymbolStatus(symbol: Char) {
@@ -70,40 +105,6 @@ class StrongPasswordChecker {
                 specialSymbols++
             }
         }
-    }
-
-    private fun checkSizeRule(password: String): Boolean {
-        return password.length in 6..20
-    }
-
-    private fun checkSymbolRule(password: String): Boolean {
-        var hasUpperLetter = false
-        var hasLowLetter = false
-        var hasDigit = false
-        password.forEach {
-            hasUpperLetter = hasUpperLetter || it in 'A'..'Z'
-            hasLowLetter = hasLowLetter || it in 'a'..'z'
-            hasDigit = hasDigit || it in '0'..'9'
-        }
-        return hasUpperLetter && hasLowLetter && hasDigit
-    }
-
-    private fun noRowCharacterRule(password: String): Boolean {
-        var currentCount = 1
-        var currentCharacter = password[0]
-
-        for (i in 1..<password.length) {
-            if (password[i] == currentCharacter) {
-                currentCount++
-                if (currentCount == 3) {
-                    return false
-                }
-            } else {
-                currentCharacter = password[i]
-                currentCount = 1
-            }
-        }
-        return true
     }
 
 }
