@@ -20,5 +20,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
     implementation("log4j:log4j:1.2.17")
+    // https://mvnrepository.com/artifact/org.mnode.ical4j/ical4j
+    implementation("org.mnode.ical4j:ical4j:4.0.0-rc1")
+    implementation("net.sf.biweekly:biweekly:0.6.7")
 
 }
