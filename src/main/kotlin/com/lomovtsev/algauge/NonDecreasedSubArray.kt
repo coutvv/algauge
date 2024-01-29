@@ -16,7 +16,7 @@ class Solution {
         var res = 0
         var j = 0
 
-        for (i in 0..<nums.size) {
+        for (i in nums.indices) {
             pre += nums[i]
             j = min(j, trices.size - 1)
 
