@@ -16,6 +16,7 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter-api:5.8.1")
     testImplementation("org.junit.jupiter:junit-jupiter:5.8.1")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.8.1")
+
     implementation("org.springframework.boot:spring-boot-starter-web")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
@@ -24,4 +25,11 @@ dependencies {
     implementation("org.mnode.ical4j:ical4j:4.0.0-rc1")
     implementation("net.sf.biweekly:biweekly:0.6.7")
 
+    // https://mvnrepository.com/artifact/org.threeten/threeten-extra
+    implementation("org.threeten:threeten-extra:1.7.2")
+
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
