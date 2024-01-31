@@ -28,6 +28,8 @@ dependencies {
     // https://mvnrepository.com/artifact/org.threeten/threeten-extra
     implementation("org.threeten:threeten-extra:1.7.2")
 
+    implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.5.0")
+
 }
 
 tasks.test {
