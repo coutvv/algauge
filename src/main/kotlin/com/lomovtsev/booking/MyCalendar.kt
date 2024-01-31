@@ -3,7 +3,7 @@ package com.lomovtsev.booking
 import java.time.LocalDate
 import java.time.LocalTime
 
-class MyCalendar: EventCalendar, RuleCalendar {
+class MyCalendar: EventCalendar, RuleCalendar, BookingCalendar {
 
     private val slots = mutableListOf<Slot>()
     private val events = mutableListOf<Event>()
@@ -13,7 +13,7 @@ class MyCalendar: EventCalendar, RuleCalendar {
             .map { it.timePeriod } // TODO: collapse all them
     }
 
-    override fun bookEvent(event: Event): EditCalendarResult {
+    override fun createEvent(event: Event): EditCalendarResult {
 
         val acquiredTimePeriod = event.timeSlot()
         val freezeSlotCandidates = slots.filter { it.status == SlotStatus.FREE }
@@ -42,7 +42,7 @@ class MyCalendar: EventCalendar, RuleCalendar {
             val bookedSlots = unfreezeSlotCandidates.map { Slot(it.date, it.timePeriod, SlotStatus.FREE) }
             slots.addAll(bookedSlots)
             events.remove(event)
-            return EditCalendarResult.UNBOOK
+            return EditCalendarResult.CANCELLED
         } else {
             return EditCalendarResult.FAIL
         }
@@ -73,13 +73,12 @@ class MyCalendar: EventCalendar, RuleCalendar {
 interface EventCalendar {
     fun findTime(date: LocalDate = LocalDate.now()): List<TimePeriod>
 
-    fun bookEvent(event: Event): EditCalendarResult
+    fun createEvent(event: Event): EditCalendarResult
 
     fun cancelEvent(event: Event): EditCalendarResult
 
     fun getEvents(date: LocalDate = LocalDate.now()): List<Event>
 
-    fun generateSlots(term: Term)
 }
 
 interface BookingCalendar {
@@ -215,5 +214,5 @@ data class SmallestEvent(
 }
 
 enum class EditCalendarResult {
-    BOOKED, FAIL, UNBOOK
+    BOOKED, FAIL, CANCELLED
 }

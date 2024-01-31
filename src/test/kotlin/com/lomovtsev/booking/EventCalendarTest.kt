@@ -1,21 +1,28 @@
 package com.lomovtsev.booking
 
-import kotlinx.datetime.toLocalTime
 import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.LocalTime
 
-class MyCalendarTest {
+class EventCalendarTest {
+
+    private lateinit var myCalendar : EventCalendar
+
+    @BeforeEach
+    fun setup() {
+        val myCalendar = MyCalendar()
+        myCalendar.generateSlots(SingleDayTerm())
+        this.myCalendar = myCalendar
+    }
 
     @Test
     fun bookingSlot() {
         val timePeriodToBook = TimePeriod(startTime = LocalTime.of(10, 0))
-        val myCalendar: EventCalendar = MyCalendar()
-        myCalendar.generateSlots(SingleDayTerm())
 
         val slots = myCalendar.findTime(LocalDate.now())
-        val bookingResult = myCalendar.bookEvent(SmallestEvent(timePeriod = timePeriodToBook))
+        val bookingResult = myCalendar.createEvent(SmallestEvent(timePeriod = timePeriodToBook))
 
         val afterFreeSlots = myCalendar.findTime()
         Assertions.assertEquals(EditCalendarResult.BOOKED, bookingResult)
@@ -26,20 +33,17 @@ class MyCalendarTest {
     @Test
     fun cancelEvent() {
         val timePeriodToBook = TimePeriod(startTime = LocalTime.of(10, 0))
-        val myCalendar: EventCalendar = MyCalendar()
-        myCalendar.generateSlots(SingleDayTerm())
         val slots = myCalendar.findTime(LocalDate.now())
-        "10:00:00".toLocalTime() // TODO: move from java time to kotlin time
-        val myTime = slots.first { it.startTime == LocalTime.of(10, 0) }
+
         val event = SmallestEvent(timePeriod = timePeriodToBook)
-        val bookResult = myCalendar.bookEvent(event)
+        val bookResult = myCalendar.createEvent(event)
         val afterBookingSlots = myCalendar.findTime()
 
         val cancelResult = myCalendar.cancelEvent(event)
 
         val afterCancellingSlots = myCalendar.findTime()
         Assertions.assertEquals(EditCalendarResult.BOOKED, bookResult)
-        Assertions.assertEquals(EditCalendarResult.UNBOOK, cancelResult)
+        Assertions.assertEquals(EditCalendarResult.CANCELLED, cancelResult)
         Assertions.assertEquals(slots.size - 1, afterBookingSlots.size) // change to 1
         Assertions.assertEquals(slots.size, afterCancellingSlots.size)
     }
@@ -47,16 +51,13 @@ class MyCalendarTest {
     @Test
     fun testComplexSlotBookAndCancel() {
 
-        val myCalendar: EventCalendar = MyCalendar()
-        myCalendar.generateSlots(SingleDayTerm())
-
         val slots = myCalendar.findTime(LocalDate.now())
 
         val event = SmallestEvent(timePeriod = TimePeriod(
             startTime = LocalTime.of(10, 0),
             endTime = LocalTime.of(11, 0)
         ))
-        val bookResult = myCalendar.bookEvent(event)
+        val bookResult = myCalendar.createEvent(event)
         val afterBookingSlots = myCalendar.findTime()
 
         val cancelResult = myCalendar.cancelEvent(event)
@@ -64,7 +65,7 @@ class MyCalendarTest {
         val afterCancellingSlots = myCalendar.findTime()
 
         Assertions.assertEquals(EditCalendarResult.BOOKED, bookResult)
-        Assertions.assertEquals(EditCalendarResult.UNBOOK, cancelResult)
+        Assertions.assertEquals(EditCalendarResult.CANCELLED, cancelResult)
         Assertions.assertEquals(slots.size - 6, afterBookingSlots.size) // change to 1
         Assertions.assertEquals(slots.size, afterCancellingSlots.size)
     }
