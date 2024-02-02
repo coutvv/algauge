@@ -1,6 +1,6 @@
 package com.lomovtsev.algauge;
 
-public class Solution {
+public class SolutionMeh {
     public static String newPassword(String a, String b) {
         String first = a.length() > b.length() ? a : b;
         String second = first == a ? b : a;
