@@ -12,8 +12,8 @@ class EventCalendarTest {
 
     @BeforeEach
     fun setup() {
-        val myCalendar = MyCalendar()
-        myCalendar.generateSlots(SingleDayTerm())
+        val custodian = SlotCustodian(SingleDayTerm().slots().toMutableList())
+        val myCalendar = MyCalendar(custodian)
         this.myCalendar = myCalendar
     }
 

@@ -3,49 +3,30 @@ package com.lomovtsev.booking
 import java.time.LocalDate
 import java.time.LocalTime
 
-class MyCalendar: EventCalendar, RuleCalendar, BookingCalendar {
+class MyCalendar(
+    private val slotCustodian: SlotCustodian
+) : EventCalendar {
 
-    private val slots = mutableListOf<Slot>()
     private val events = mutableListOf<Event>()
 
-    override fun findTime(date: LocalDate): List<TimePeriod> {
-        return slots.filter { it.status == SlotStatus.FREE }
-            .filter { it.date == date }
-            .map { it.timePeriod } // TODO: collapse all them
-    }
+    override fun findTime(date: LocalDate): List<TimePeriod> = slotCustodian.findTime(date);
 
     override fun createEvent(event: Event): EditCalendarResult {
-
-        val acquiredTimePeriod = event.timeSlot()
-        val freezeSlotCandidates = slots.filter { it.status == SlotStatus.FREE }
-            .filter { it.date == event.date() }
-            .filter { it.timePeriod.isIntersected(acquiredTimePeriod) }
-
-        if (acquiredTimePeriod.isSuitable(freezeSlotCandidates.map { it.timePeriod })) {
-            slots.removeAll(freezeSlotCandidates)
-            val bookedSlots = freezeSlotCandidates.map { Slot(it.date, it.timePeriod, SlotStatus.BOOKED) }
-            slots.addAll(bookedSlots)
+        return if (slotCustodian.bookTime(event.date(), event.timeSlot())) {
             events.add(event)
-            return EditCalendarResult.BOOKED
+            EditCalendarResult.BOOKED
         } else {
-            return EditCalendarResult.FAIL
+            EditCalendarResult.FAIL
         }
+
     }
 
     override fun cancelEvent(event: Event): EditCalendarResult {
-        val acquiredTimePeriod = event.timeSlot()
-        val unfreezeSlotCandidates = slots.filter { it.status == SlotStatus.BOOKED }
-            .filter { it.date == event.date() }
-            .filter { it.timePeriod.isIntersected(acquiredTimePeriod) }
-
-        if (acquiredTimePeriod.isSuitable(unfreezeSlotCandidates.map { it.timePeriod })) {
-            slots.removeAll(unfreezeSlotCandidates)
-            val bookedSlots = unfreezeSlotCandidates.map { Slot(it.date, it.timePeriod, SlotStatus.FREE) }
-            slots.addAll(bookedSlots)
+        return if (slotCustodian.freeTime(event.date(), event.timeSlot())) {
             events.remove(event)
-            return EditCalendarResult.CANCELLED
+            EditCalendarResult.CANCELLED
         } else {
-            return EditCalendarResult.FAIL
+            EditCalendarResult.FAIL
         }
     }
 
@@ -53,21 +34,6 @@ class MyCalendar: EventCalendar, RuleCalendar, BookingCalendar {
         return events
     }
 
-    override fun generateSlots(term: Term) {
-        slots.addAll(term.slots())
-    }
-
-    override fun createRule(rule: Rule) {
-        TODO("Not yet implemented")
-    }
-
-    override fun editRule(rule: Rule) {
-        TODO("Not yet implemented")
-    }
-
-    override fun getRules() {
-        TODO("Not yet implemented")
-    }
 }
 
 
@@ -82,29 +48,12 @@ interface EventCalendar {
 
 }
 
-interface BookingCalendar {
-
-    fun generateSlots(term: Term)
-}
-
-interface RuleCalendar {
-    fun createRule(rule: Rule)
-
-    fun editRule(rule: Rule)
-
-    fun getRules()
-}
-
-interface Term {
-    fun slots(): List<Slot>
-}
-
 data class SingleDayTerm(
     val allDay: LocalDate = LocalDate.now()
-): Term {
+) {
 
     private val daySlots = 24 * 6 - 1 // remove stupid slot 23:50 to 00:00 TODO: fix it!
-    override fun slots(): List<Slot> {
+    fun slots(): List<Slot> {
         val result = mutableListOf<Slot>()
         for (i in 0 until daySlots) {
             val hour = i / 6
@@ -118,7 +67,6 @@ data class SingleDayTerm(
 
 }
 
-class Rule
 
 data class TimePeriod(
     val startTime: LocalTime,
@@ -189,7 +137,7 @@ fun List<TimePeriod>.collapse(): TimePeriod? {
     if (this.size <= 1) return this.firstOrNull()
     val sorted = this.sortedBy { it.startTime }
     for (i in 0 until sorted.size - 1) {
-        if (sorted[i].endTime != sorted[i+1].startTime) {
+        if (sorted[i].endTime != sorted[i + 1].startTime) {
             return null
         }
     }
@@ -204,7 +152,7 @@ interface Event {
 data class SmallestEvent(
     val date: LocalDate = LocalDate.now(),
     val timePeriod: TimePeriod
-): Event {
+) : Event {
     override fun date(): LocalDate {
         return date
     }
