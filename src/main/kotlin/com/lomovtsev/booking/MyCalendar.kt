@@ -10,6 +10,7 @@ class MyCalendar: EventCalendar, RuleCalendar, BookingCalendar {
 
     override fun findTime(date: LocalDate): List<TimePeriod> {
         return slots.filter { it.status == SlotStatus.FREE }
+            .filter { it.date == date }
             .map { it.timePeriod } // TODO: collapse all them
     }
 
