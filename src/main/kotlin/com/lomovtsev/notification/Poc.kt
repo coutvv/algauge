@@ -66,6 +66,7 @@ class CancelEventAction(val event: Event): Action() {
 //        return listOf(event)
 //    }
 }
+
 class ComplexActions(
     val actions: List<Action>
 ): Action() {
@@ -125,24 +126,44 @@ fun mainExample() {
     graph.display()
 }
 
-fun main() {
+fun mainEventGraph() { // showing the dependency graph
     System.setProperty("org.graphstream.ui", "swing")
 
     val graph = SingleGraph("Tutorial graph")
-//    graph.isStrict = false
+//    graph.isStrict = false // forbidding cycles by default
     val script = generateProgrevGoev()
     script.events.keys.forEach{
         val node = graph.addNode(it.name)
         node.setAttribute("ui.label", it.name)
+        if (it == Event.SUBSCRIPTION_DIED) {
+            node.setAttribute("ui.class", "marked")
+        }
     }
-    script.events.forEach { event, actions ->
+    script.events.forEach { (event, actions) ->
         actions.forEach { action ->
             action.touchedEvents().forEach { targetEvent->
                 graph.addEdge(UUID.randomUUID().toString(), event.name, targetEvent.name)
             }
         }
     }
+    makeBeauty(graph)
     graph.display()
+}
+
+fun main() {
+
+}
+
+fun makeBeauty(graph: SingleGraph) {
+    val style ="""
+        node {
+            fill-color: blue;
+        }
+        node.marked {
+            fill-color: red;
+        }
+    """.trimIndent()
+    graph.setAttribute("ui.stylesheet", style)
 }
 
 fun generateProgrevGoev(): Script {
