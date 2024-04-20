@@ -1,4 +1,4 @@
-package com.lomovtsev.tagir;
+package com.lomovtsev.tagir.multithreading;
 
 public class VolatileWriteHbRead {
 

@@ -1,4 +1,4 @@
-package com.lomovtsev.tagir;
+package com.lomovtsev.tagir.multithreading;
 
 import java.util.ArrayList;
 import java.util.List;
