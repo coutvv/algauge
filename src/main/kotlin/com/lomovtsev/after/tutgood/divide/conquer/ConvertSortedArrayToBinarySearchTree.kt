@@ -8,16 +8,25 @@ class ConvertSortedArrayToBinarySearchTree {
         if (nums.size == 1) {
             return TreeNode(nums[0])
         }
-        val numList = nums.toList()
-        val rootIndex = numList.size / 2
-        val rootNode = treeNode(
-            numList[rootIndex],
-            sortedArrayToBST(numList.subList(0, rootIndex).toIntArray()),
-            sortedArrayToBST(numList.subList(rootIndex + 1, numList.size).toIntArray())
-        )
-        return rootNode
+        return divideAndConquer(nums, 0, nums.size - 1)
     }
-    
+
+    private fun divideAndConquer(array: IntArray, leftBorder: Int, rightBorder: Int): TreeNode? {
+        if (rightBorder < leftBorder) {
+            return null
+        }
+        if (leftBorder == rightBorder) {
+            return treeNode(array[leftBorder])
+        }
+
+        val rootIndex = (rightBorder + leftBorder) / 2
+        return treeNode(
+            array[rootIndex],
+            divideAndConquer(array, leftBorder, rootIndex - 1),
+            divideAndConquer(array, rootIndex + 1, rightBorder)
+        )
+    }
+
     private fun treeNode(value: Int, left: TreeNode? = null, right: TreeNode? = null): TreeNode {
         val result = TreeNode(value)
         result.left = left
