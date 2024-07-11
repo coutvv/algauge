@@ -36,6 +36,7 @@ dependencies {
     implementation("org.graphstream:gs-ui-swing:2.0")
 
 
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0-RC")
 }
 
 tasks.test {
