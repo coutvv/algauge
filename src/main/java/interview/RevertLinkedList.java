@@ -54,3 +54,19 @@ public class RevertLinkedList {
     }
 
 }
+
+/**
+ * Решение
+ *
+     Node newNext = null;
+     var current = head;
+     Node next;
+
+     while (current != null) {
+         next = current.next();
+         current.setNext(newNext);
+         newNext = current;
+         current = next;
+     }
+     return newNext;
+ */

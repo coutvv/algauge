@@ -5,8 +5,9 @@ import java.util.List;
 
 public class GenericMain {
     public static void main(String[] args) {
-        List<Child> childList = new ArrayList<>();
+        List<Parent> childList = new ArrayList<>();
         childList.add(new Child());
+        childList.add(new Parent());
         childList.forEach(Parent::print);
     }
 

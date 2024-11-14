@@ -12,5 +12,7 @@ public class GenericSimple {
         tmp.add("value");
         System.out.println(tmp.get(0));
         System.out.println(tmp.get(1));
+        
+        
     }
 }

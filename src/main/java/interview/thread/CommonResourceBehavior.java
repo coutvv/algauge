@@ -6,11 +6,8 @@ import java.util.stream.Stream;
 public class CommonResourceBehavior {
     public static void main(String[] args) throws InterruptedException {
         CommonResource commonResource = new CommonResource();
-//        for (int i = 0; i < 10; i++) {
-//            Thread thread =);
-//            thread.start();
-//        }
-        List<Thread> threads = Stream.generate(() -> new Thread(new Runner(commonResource))).limit(1000)
+        List<Thread> threads = Stream.generate(() -> new Thread(new Runner(commonResource)))
+                .limit(1000)
                 .peek(Thread::start)
                 .toList();
         for (Thread t : threads) {
@@ -34,6 +31,11 @@ public class CommonResourceBehavior {
 
         @Override
         public void run() {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
             commonResource.increment();
         }
     }
