@@ -1,8 +1,15 @@
 package interview.algo;
 
 import jakarta.annotation.Nullable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.IntStream;
 
 public class IncrementBigNumber {
 
@@ -30,10 +37,8 @@ public class IncrementBigNumber {
  * - [0, 1, 3, 4]
  * 3. оценить асимптотическую сложность алгоритма по скорости / по памяти
  * 4. что будет если метод будет исполняться в многопоточной среде -- как адаптировать?
- * 5. Можешь рассказать как происходит работа с памятью
- *      например есть web-сервис, которое крутится где-то и у которой есть только одна ручка: 
- *          POST: /increment
- *          отдающая массив интов, и увеличивающая в синглтоне биг намбер начиная со значения [0]
+ * </p>
+ * 5. Переписать этот метод так, чтобы он был потокобезопасный и неблокирующий
  */
 class Solution {
     @Nullable
@@ -84,5 +89,31 @@ class Solution {
             dec *= 10;
         }
         return result;
+    }
+}
+
+/**
+ *
+ * Представим, что например есть web-сервис, которое крутится где-то и у которой есть только одна ручка: 
+ *          POST: /increment
+ *          отдающая массив интов, и увеличивающая в синглтоне биг намбер начиная со значения [0]
+ * </p>
+ *     Есть ли тут какие-то проблемы?
+ *     Подсказка: поддержка с нуля подняла сервис -- пульнула 100 запросов на инкремент в 2 потока 
+ *     но получила в ответ только [5, 5]
+ */
+@RestController("increment")
+class IncrementController {
+    private final AtomicReference<int[]> value = new AtomicReference<>(new int[]{0});
+    
+    @PostMapping
+    public ResponseEntity<Void> increment() {
+        value.set(IncrementBigNumber.increment(value.get()));
+        return ResponseEntity.ok().build();
+    }
+    
+    @GetMapping
+    public ResponseEntity<List<Integer>> get() {
+        return ResponseEntity.ok(IntStream.of(value.get()).boxed().toList());
     }
 }

@@ -1,6 +1,7 @@
 package interview.algo;
 
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -45,7 +46,7 @@ class MassiveNumbersTextCalculator {
     }
 
     @PostMapping("/calculate")
-    public String calculate(int[] id) {
+    public String calculate(@RequestBody int[] id) {
         return cache.getCache(id);
     }
 
