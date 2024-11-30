@@ -5,6 +5,11 @@ plugins {
 }
 apply(plugin = "io.spring.dependency-management")
 
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
 group = "com.lomovtsev"
 version = "1.0-SNAPSHOT"
 
