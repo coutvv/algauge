@@ -6,7 +6,43 @@ select
 	coalesce(u.login, 'system or TODO!') as "login",					
 	al.created_at as "event_time",
 	
-	concat(al.log_type, ' TODO: check') as "event_type",
+	case al.log_type
+        when 'FAIL_LOGIN_WITH_MANY_ID_FROM_ONE_TERMINAL'::text THEN 'login'
+        when 'FAIL_LOGIN_WITH_ONE_ID_FROM_DIFFERENT_TERMINALS'::text THEN 'login'
+        when 'FAILED_LOGIN_WITH_WRONG_CREDENTIALS'::text THEN 'login'
+    
+        when 'ATTEMPTING_TO_LOG_IN_WITH_A_LOCKED_ACCOUNT'::text THEN 'login'
+    
+        when 'FREQUENT_LOGIN_FROM_MANY_WORKSTATION'::text THEN 'login'
+        when 'FREQUENT_LOGIN_FROM_ONE_WORKSTATION'::text THEN 'login'
+    
+        
+        when 'ADD_AND_DELETE_RIGHT_IN_SHORT_TIME'::text THEN 'permissions_updated'
+    
+        -- TODO: filter those events? 
+        when 'WFM_SERVER_STARTED_PID_AND_DEVICE'::text THEN 'system'
+        when 'WFM_SERVER_STARTED_SETTINGS'::text THEN 'system'
+        when 'WFM_SERVER_STARTED_USER'::text THEN 'system'
+        when 'WFM_SERVER_STARTUP_FAIL'::text THEN 'system'
+        when 'WFM_SERVER_STARTED'::text THEN 'system'
+        when 'WFM_SERVER_STOPPED'::text THEN 'system'
+    
+        when 'SESSION_EXPIRED'::text THEN 'logout'
+        when 'REMOVE_TOKEN'::text THEN 'logout'
+        
+        when 'ADD_RIGHT'::text THEN 'permissions_updated'
+        when 'DELETE_RIGHT'::text THEN 'permissions_updated'
+    
+        when 'BLOCK_USER'::text THEN 'action'
+        when 'UNBLOCK_USER'::text THEN 'action'
+    
+        when 'UPDATE_USER'::text THEN 'action'
+        when 'DELETE_USER'::text THEN 'action'
+        when 'ADD_USER'::text THEN 'action'
+    
+        when 'LOGOUT'::text THEN 'logout'
+        when 'LOGIN'::text THEN 'login'
+    end as "event_type",
     case al.log_type
 		when 'FAIL_LOGIN_WITH_MANY_ID_FROM_ONE_TERMINAL'::text THEN 2
 	    when 'FAIL_LOGIN_WITH_ONE_ID_FROM_DIFFERENT_TERMINALS'::text THEN 2
