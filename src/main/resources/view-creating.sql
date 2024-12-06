@@ -125,8 +125,7 @@ select
         when 'LOGIN'::text THEN true
     end as "result",
 	al.ip as "source",					
-	-- TODO: уточнить
-	'Naumen_WFM' as service, 		
+	'Naumen CX WFM' as service, 		
 	
 	-- TODO: fucking hard
 	'{}' as details					-- TODO: set actual value
