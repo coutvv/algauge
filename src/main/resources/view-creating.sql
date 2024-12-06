@@ -4,11 +4,14 @@ with "servers" as
 	order by created_at desc 
 	limit 1)
 select 
-	-- also fucking hard
-	'TODO: impl it' as "view",					-- TODO: set actual value
 	
+	concat(
+		'[', to_char(al.created_at, 'YYYYMMDDHH24MISSUS'::text), '] ',
+		al.log_type, 
+	    ': ', coalesce(u.login, 'system'::text)
+	) as "view",
 	
-	coalesce(u.login, 'system or TODO!') as "login",					
+	coalesce(u.login, 'system') as "login",					
 	al.created_at as "event_time",
 	
 	case al.log_type
@@ -127,19 +130,25 @@ select
 	'Naumen CX WFM' as service, 		
 	
 	case al.log_type
-	    when 'SESSION_EXPIRED'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', al.author_id)
-	    when 'REMOVE_TOKEN'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', al.author_id)
-	    when 'ADD_RIGHT'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'DELETE_RIGHT'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'BLOCK_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'UNBLOCK_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'UPDATE_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'DELETE_USER'::text THEN json_build_object('action', 'remove', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'ADD_USER'::text then json_build_object('action', 'create', 'object_type', 'user', 'object_id', al.author_id, 'request', al.request)
-	    when 'LOGOUT'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', al.author_id)
-	    when 'LOGIN'::text THEN json_build_object('action', 'login', 'object_type', 'user', 'object_id', al.author_id)
-	    else json_build_object('request', al.request)
-	end as "details"
+
+        when 'SESSION_EXPIRED'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'))
+        when 'REMOVE_TOKEN'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'))
+        
+        when 'ADD_RIGHT'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'), 'request', al.request)
+        when 'DELETE_RIGHT'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'), 'request', al.request)
+    
+        when 'BLOCK_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'))
+        when 'UNBLOCK_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'))
+    
+        when 'UPDATE_USER'::text THEN json_build_object('action', 'edit', 'object_type', 'user', 'object_id', coalesce(al.target::text, 'system'), 'request', al.request)
+        when 'DELETE_USER'::text THEN json_build_object('action', 'remove', 'object_type', 'user', 'object_id',coalesce(al.target::text, 'system'))
+        when 'ADD_USER'::text then json_build_object('action', 'create', 'object_type', 'user', 'object_id',coalesce(al.target::text, 'system'))
+        
+        when 'LOGOUT'::text THEN json_build_object('action', 'logout', 'object_type', 'user', 'object_id', al.author_id)
+        when 'LOGIN'::text THEN json_build_object('action', 'login', 'object_type', 'user', 'object_id', al.author_id)
+    
+        else json_build_object('request', al.request)
+    end as "details"
 from audit_log al
 left join "user" u on author_id = u.id 
 left join "servers" s on true 
