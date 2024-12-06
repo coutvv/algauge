@@ -7,7 +7,41 @@ select
 	al.created_at as "event_time",
 	
 	concat(al.log_type, ' TODO: check') as "event_type",
-	0 as "level",					-- TODO: set actual value
+    case al.log_type
+		when 'FAIL_LOGIN_WITH_MANY_ID_FROM_ONE_TERMINAL'::text THEN 2
+	    when 'FAIL_LOGIN_WITH_ONE_ID_FROM_DIFFERENT_TERMINALS'::text THEN 2
+	    when 'FAILED_LOGIN_WITH_WRONG_CREDENTIALS'::text THEN 2
+	
+	    when 'ATTEMPTING_TO_LOG_IN_WITH_A_LOCKED_ACCOUNT'::text THEN 2
+	
+	    when 'FREQUENT_LOGIN_FROM_MANY_WORKSTATION'::text THEN 2
+	    when 'FREQUENT_LOGIN_FROM_ONE_WORKSTATION'::text THEN 2
+	
+	    when 'ADD_AND_DELETE_RIGHT_IN_SHORT_TIME'::text THEN 2
+	
+	    when 'WFM_SERVER_STARTED_PID_AND_DEVICE'::text THEN 0
+	    when 'WFM_SERVER_STARTED_SETTINGS'::text THEN 0
+	    when 'WFM_SERVER_STARTED_USER'::text THEN 0
+	    when 'WFM_SERVER_STARTUP_FAIL'::text THEN 0
+	    when 'WFM_SERVER_STARTED'::text THEN 0
+	    when 'WFM_SERVER_STOPPED'::text THEN 0
+	
+	    when 'SESSION_EXPIRED'::text THEN 1
+	    when 'REMOVE_TOKEN'::text THEN 1
+	
+	    when 'ADD_RIGHT'::text THEN 2
+	    when 'DELETE_RIGHT'::text THEN 2
+	
+	    when 'BLOCK_USER'::text THEN 2
+	    when 'UNBLOCK_USER'::text THEN 2
+	
+	    when 'UPDATE_USER'::text THEN 0
+	    when 'DELETE_USER'::text THEN 1
+	    when 'ADD_USER'::text THEN 1
+	
+	    when 'LOGOUT'::text THEN 0
+	    when 'LOGIN'::text THEN 0
+	end as "level",
 	
 	-- у нас как будто нет инфы об IP сервака на котором крутится wfmserver в логах
 	'localhost' as "server",					-- TODO: set actual value
