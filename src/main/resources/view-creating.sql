@@ -1,3 +1,6 @@
+CREATE OR REPLACE VIEW wfm_system_event_cb
+as (
+
 with "servers" as
 	(select split_part(request, '@', -1) as host from audit_log al 
 	where log_type = 'WFM_SERVER_STARTED_PID_AND_DEVICE'
@@ -153,3 +156,4 @@ from audit_log al
 left join "user" u on author_id = u.id 
 left join "servers" s on true 
 order by event_time desc 
+)
