@@ -1,3 +1,8 @@
+with "servers" as
+	(select split_part(request, '@', -1) as host from audit_log al 
+	where log_type = 'WFM_SERVER_STARTED_PID_AND_DEVICE'
+	order by created_at desc 
+	limit 1)
 select 
 	-- also fucking hard
 	'TODO: impl it' as "view",					-- TODO: set actual value
@@ -80,7 +85,7 @@ select
 	end as "level",
 	
 	-- у нас как будто нет инфы об IP сервака на котором крутится wfmserver в логах
-	'localhost' as "server",					-- TODO: set actual value
+	s.host as "server",					-- TODO: set actual value
 	
 	
 	case al.log_type
@@ -120,9 +125,12 @@ select
         when 'LOGIN'::text THEN true
     end as "result",
 	al.ip as "source",					
-	'WFM-Server' as service, 		
+	-- TODO: уточнить
+	'Naumen_WFM' as service, 		
 	
 	-- TODO: fucking hard
 	'{}' as details					-- TODO: set actual value
 from audit_log al
 left join "user" u on author_id = u.id 
+left join "servers" s on true 
+order by event_time desc 
