@@ -2,10 +2,10 @@ CREATE OR REPLACE VIEW wfm_system_event_cb
 as (
 
 with "servers" as
-	(select split_part(request, '@', -1) as host from audit_log al 
-	where log_type = 'WFM_SERVER_STARTED_PID_AND_DEVICE'
-	order by created_at desc 
-	limit 1)
+	(select split_part(coalesce(request, '1@localhost'), '@', 2) as host from audit_log al 
+         where log_type = 'WFM_SERVER_STARTED_PID_AND_DEVICE'
+         order by created_at desc 
+         limit 1)
 select 
 	
 	concat(
@@ -53,6 +53,7 @@ select
     
         when 'LOGOUT'::text THEN 'logout'
         when 'LOGIN'::text THEN 'login'
+        else 'system'
     end as "event_type",
     case al.log_type
 		when 'FAIL_LOGIN_WITH_MANY_ID_FROM_ONE_TERMINAL'::text THEN 2
@@ -88,6 +89,7 @@ select
 	
 	    when 'LOGOUT'::text THEN 0
 	    when 'LOGIN'::text THEN 0
+        else 0
 	end as "level",
 	
 	s.host as "server",				
@@ -128,6 +130,7 @@ select
     
         when 'LOGOUT'::text THEN true
         when 'LOGIN'::text THEN true
+        else true
     end as "result",
 	al.ip as "source",					
 	'Naumen CX WFM' as service, 		
