@@ -1,0 +1,13 @@
+---
+services:
+  test-postgres:
+    image: library/postgres:${POSTGRES_IMAGE_TAG:-14}
+    container_name: ${POSTGRES_CONTAINER_NAME:-wfm-postgres}
+    restart: on-failure
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+      TZ: UTC
+    ports:
+      - ${POSTGRES_PORT_MAPPING:-5434}:5432
