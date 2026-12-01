@@ -6,23 +6,26 @@ fun main() {
         .getResourceAsStream("adventOfCode/day01input.txt")
         .bufferedReader()
         .use { it.readLines() }
-        .map { it -> Integer.parseInt(it) }
+        .filter { it.isNotBlank() }
+        .map { Integer.parseInt(it) }
     val res = input.toList().groupBy { it }.mapValues { it.value.size }
         .toList()
         .sortedByDescending { it.second }
-    
-    println("Maxxing values")
-    println(res[0])
-    println(res[1])
-    println(res[2])
-    
-    println("Max: " + res[0].first * res[2].first * res[1].first)
-    
-    println("Minimum values")
-    println(res[res.lastIndex])
-    println(res[res.lastIndex-1])
-    println(res[res.lastIndex-2])
-    
-    println("Min: " + res[res.lastIndex].first * res[res.lastIndex-2].first * res[res.lastIndex-1].first )
-    
+
+    val most = res.take(3).map { it.first }
+    println("Most values: $most")
+    println("Most answer: ${most.mult()}")
+
+    val least = res.takeLast(3).map { it.first }
+    println("Least values: $least")
+    println("Least answer: ${least.mult()}")
+
+}
+
+fun List<Int>.mult(): Long {
+    var result = 1L
+    for (it in this) {
+        result *= it
+    }
+    return result
 }
