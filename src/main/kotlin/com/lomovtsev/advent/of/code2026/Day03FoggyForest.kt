@@ -4,7 +4,7 @@ class Day03FoggyForest(
     val size: Int,
     val matrix: Array<BooleanArray>,
 ) {
-    
+
     fun resolve(): Int {
         var result = 0
         // find all points in a row - then check the points down
@@ -25,13 +25,13 @@ class Day03FoggyForest(
         }
         return result
     }
-    
-    fun checkSquareOnInterval(x1: Int, y1: Int, x2: Int, y2: Int): Boolean {
+
+    private fun checkSquareOnInterval(x1: Int, y1: Int, x2: Int, y2: Int): Boolean {
         val delta = x2 - x1
         return y1 + delta < size && matrix[x1][y1 + delta] && matrix[x2][y2 + delta]
     }
 
-    fun findDownDelta(x: Int, y: Int, curDelta: Int): Int {
+    private fun findDownDelta(x: Int, y: Int, curDelta: Int): Int {
         var nextCandidate = x + curDelta + 1
         while (nextCandidate < size) {
             if (matrix[nextCandidate][y]) {
@@ -39,10 +39,62 @@ class Day03FoggyForest(
             }
             nextCandidate++
         }
-        
+
         return -1;
     }
+
+    /**
+     * part 02
+     */
+    fun resolveSkew(): Int {
+        val simpleSquares = resolve()
+        var result = 0;
+        for (i in 0 until size) {
+            val row = matrix[i]
+            for (j in 0 until size) {
+                // get a point
+                if (row[j]) {
+                    val skewPoints = findSkewPoints(i, j)
+                    for (skewPoint in skewPoints) {
+                        if (checkSkewSquare(i, j, skewPoint)) {
+                            result++
+                        }
+                    }
+                }
+            }
+        }
+        return result + simpleSquares
+    }
+
+    fun findSkewPoints(x: Int, y: Int): List<Point> {
+        val result = mutableListOf<Point>()
+        for (i in x + 1 until size) {
+            for (j in 0 until y) {
+                if (matrix[i][j]) {
+                    result.add(Point(i, j))
+                }
+            }
+        }
+        return result
+    }
+
+    /**
+     * skew point is lower and lefter
+     */
+    private fun checkSkewSquare(x1: Int, y1: Int, skewPoint: Point): Boolean {
+        val l = skewPoint.x - x1
+        val m = y1 - skewPoint.y
+        val cx = x1 + m
+        val cy = y1 + l
+        val dx = skewPoint.x + m
+        val dy = skewPoint.y + l
+        return cx < size && cy < size && dx < size && dy < size
+                && matrix[dx][dy] && matrix[cx][cy]
+    }
+
 }
+
+data class Point(val x: Int, val y: Int)
 
 fun convert(map: List<String>): Day03FoggyForest {
     val n = map.size

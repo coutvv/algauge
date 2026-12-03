@@ -50,17 +50,61 @@ class Day03FoggyForestTest {
     
     @Test
     fun input() {
-        val input = Thread.currentThread().contextClassLoader
+        val solution = convert(getInput())
+        val result = solution.resolve()
+        println(result)
+        Assertions.assertNotNull(result)
+    }
+
+
+    @Test
+    fun testMuchTreeAndSkews() {
+        val tree = """
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######
+            #######
+        """.trimIndent().split("\n")
+
+        val solution = convert(tree)
+
+        Assertions.assertEquals(196, solution.resolveSkew())
+    }
+    
+    @Test
+    fun testSkewSimple() {
+
+        val tree = """
+            #.###
+            .##.#
+            ##.##
+            .#.#.
+            .##.#
+        """.trimIndent().split("\n")
+
+        val solution = convert(tree)
+
+        Assertions.assertEquals(5, solution.resolveSkew())
+    }
+
+
+    @Test
+    fun findSkewSolution() {
+        val solution = convert(getInput())
+        val result = solution.resolveSkew()
+        println(result)
+        Assertions.assertNotNull(result)
+    }
+    
+    private fun getInput(): List<String> {
+        return Thread.currentThread().contextClassLoader
             .getResourceAsStream("adventOfCode/day03input.txt")
             .bufferedReader()
             .use { it.readLines() }
             .filter { it.isNotBlank() }
-
-
-        val solution = convert(input)
-        val result = solution.resolve()
-        println(result)
-        Assertions.assertNotNull(result)
     }
     
 
