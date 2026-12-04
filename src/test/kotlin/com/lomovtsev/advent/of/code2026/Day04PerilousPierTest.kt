@@ -4,11 +4,11 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class Day04PerilousPierTest {
+
+    val solution = Day04PerilousPier()
     
     @Test
     fun justSomeTests() {
-        val solution = Day04PerilousPier()
-        
         assertEquals(3, solution.count("rgbrgbrgbr"))
         assertEquals(5, solution.count("o??v???y"))
         assertEquals(4, solution.count("??bg?v??"))
@@ -20,7 +20,6 @@ class Day04PerilousPierTest {
 
     @Test
     fun solvePart1() {
-        val solution = Day04PerilousPier()
         val inputs = getInput()
         
         var result = 0
@@ -31,6 +30,19 @@ class Day04PerilousPierTest {
         }
         
         println(result)
+    }
+    
+    @Test
+    fun solvePart2() {
+        
+        val s = "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"
+        println("test sol: ${solution.count(s)}")
+
+        val barcode = getInput().joinToString("")
+        
+        val p = solution.count(barcode)
+        
+        println(p)
     }
 
 

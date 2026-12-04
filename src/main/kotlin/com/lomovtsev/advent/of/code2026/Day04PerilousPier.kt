@@ -15,7 +15,7 @@ class Day04PerilousPier {
         return result
     }
 
-    fun isFit(barcode: String, template: String): Boolean {
+    private fun isFit(barcode: String, template: String): Boolean {
         var i = 0
         val tmplChars = template.toCharArray()
         while (i < barcode.length) {
@@ -32,10 +32,11 @@ class Day04PerilousPier {
             }
             i += template.length
         }
+        println(tmplChars)
         return true
     }
 
-    fun tryFitQuestions(tmplChars: CharArray, chunk: String): Boolean {
+    private fun tryFitQuestions(tmplChars: CharArray, chunk: String): Boolean {
         for (i in chunk.indices) {
             if (chunk[i] == tmplChars[i]) {
                 continue
@@ -50,7 +51,7 @@ class Day04PerilousPier {
         return true
     }
 
-    fun isFitChunk(template: CharArray, chunk: String): Boolean {
+    private fun isFitChunk(template: CharArray, chunk: String): Boolean {
         for (i in 0 until chunk.length) {
             if (template[i] != chunk[i]) {
                 return false
@@ -59,7 +60,7 @@ class Day04PerilousPier {
         return true
     }
 
-    fun independentChars(barcode: String): Set<Char> {
+    private fun independentChars(barcode: String): Set<Char> {
         val result = mutableSetOf<Char>()
         for (c in barcode) {
             if (c != '?') {
