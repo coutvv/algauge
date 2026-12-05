@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 class Day04PerilousPierTest {
 
     val solution = Day04PerilousPier()
+    val neuroslop = NeuroSlop()
     
     @Test
     fun justSomeTests() {
@@ -43,6 +44,8 @@ class Day04PerilousPierTest {
         val p = solution.count(barcode)
         
         println(p)
+
+        assertEquals(p, neuroslop.count(barcode))
     }
 
 
