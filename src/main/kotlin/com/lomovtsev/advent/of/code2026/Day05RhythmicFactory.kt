@@ -23,6 +23,23 @@ class Day05RhythmicFactory {
         println(reachableNumbers.sorted())
         return reachableNumbers.sum()
     }
+    
+    fun solvePart2(): Long {
+        val distinctNumbers = mutableSetOf<Long>()
+        operateRecursive(0, distinctNumbers)
+        println("PART2 size: ${distinctNumbers.size} values: \n${distinctNumbers.sorted()}")
+        return distinctNumbers.sum()
+    }
+    
+    private fun operateRecursive(value: Long, allReachableNumbers: MutableSet<Long>) {
+        for (operation in operations) {
+            val nextValue = operation.process(value)
+            if (nextValue != value && nextValue < 10_000 && !allReachableNumbers.contains(nextValue)) {
+                allReachableNumbers.add(nextValue)
+                operateRecursive(nextValue, allReachableNumbers)
+            }
+        }
+    }
 }
 
 sealed interface Operation {
