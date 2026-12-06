@@ -2,8 +2,8 @@ package com.lomovtsev.advent.of.code2026
 
 class Day06ObscuredAirfield {
 
-    fun mid(input: String): Int {
-        return parseGrid(input).findByBanning()
+    fun midNew(input: String): Int {
+        return parseGrid(input).crawlByMarked()
     }
 
     fun parseGrid(input: String): Grid {
@@ -32,68 +32,49 @@ data class Grid(
     private val angles: Set<Int>
 ) {
     fun crawlByMarked(): Int {
-        return 0
-    }
-    
-    fun findByBanning(): Int {
         val anyAnglePoint = angles.first()
         var curPoint = grid[anyAnglePoint]!!
-        var size = 1
-        var rows = -1
+
+        val lineCache = mutableListOf(anyAnglePoint)
+
+        var restoredMatrix: Array<IntArray> = Array(angles.size) { IntArray(angles.size) } // temporary value
+        val marked = mutableSetOf<Int>()
         var cols = -1
-        var counter = 0
-        var isRowWalking = true
-        var rowBackward = false
-        var colBackward = false
-        var n: Int // size!
-        var m: Int
-        var restoredMatrix: Array<IntArray>
-        val banned = mutableMapOf(anyAnglePoint to size)
-        val lineCache = mutableListOf(curPoint.n)
-        while (size < grid.size) {
-            counter++
-            if ((angles.contains(curPoint.n) && size != 1) || (isRowWalking && counter == rows) || (!isRowWalking && counter == cols)) {
-                if (rows == -1) {
-                    n = counter
-                    m = grid.size / n
-                    restoredMatrix = Array(n) { IntArray(m) { 0 } }
+        var rows: Int = -1
+        var i = 1
+        while (i < grid.size) {
+            if (cols != -1 && i % cols == 0) {
+                println(lineCache)
+                val rowNumber = i / cols - 1
+                for (j in 0 until cols) {
+                    val index = if (rowNumber % 2 == 0) {
+                        j
+                    } else {
+                        cols - j - 1
+                    }
+                    restoredMatrix[rowNumber][j] = lineCache[index]
                 }
-                if (isRowWalking) { // switch to cols
-                    isRowWalking = false
-                    rows = counter - 1
-                    rowBackward = !rowBackward
-                } else { // switch to rows
-                    isRowWalking = true
-                    cols = counter - 1
-                    colBackward = !colBackward
-                }
-                
-                counter = 0
-                print(lineCache.toString())
-                println()
-                // TODO: fill cache
+                // restore line in matrix
                 lineCache.clear()
             }
-            curPoint = curPoint.nextEdge(banned)
+            val prev = curPoint
+            curPoint = curPoint.nextPoint(marked)
             lineCache.add(curPoint.n)
-            banned[curPoint.n] = size
-            size++
+            marked.add(prev.n)
+            if (curPoint.isAngle() && cols == -1) {
+                cols = i + 1
+                rows = grid.size / cols
+                restoredMatrix = Array(rows) { IntArray(cols) }
+            }
+            i++
         }
-        // last cache
-        print(lineCache.toString())
-        println()
-        val answer = lineCache[lineCache.size / 2]
-        return answer
-        // TODO: fill cache
-//        return curPoint.n // last element by snake walking! not middle
-    }
-    
-    fun fill(
-        restoredMatrix: Array<IntArray>, 
-        lineCache: List<Int>, 
-        isRowWalking: Boolean, rowBackward: Boolean, colBackward: Boolean
-    ) {
-        
+        // last line is always not even row 
+        for (k in 0 until lineCache.size) {
+            restoredMatrix[rows-1][k] = lineCache[k]
+        }
+        println("<<<restored>>>")
+        show(restoredMatrix)
+        return restoredMatrix[rows/2][cols/2]
     }
 }
 
@@ -101,7 +82,6 @@ data class WiredPoint(
     val n: Int,
     val next: MutableMap<Int, WiredPoint> = mutableMapOf(),
 ) {
-    fun isEdge(): Boolean = next.size == 3 || next.size == 2
     fun isAngle(): Boolean = next.size == 2
 
     fun markIfAngle(candidates: MutableSet<Int>) {
@@ -111,26 +91,43 @@ data class WiredPoint(
             candidates.remove(n)
         }
     }
-
-    fun nextEdge(banned: Map<Int, Int>): WiredPoint {
+    
+    fun nextPoint(marked: Set<Int>): WiredPoint { // current is not marked
         val variants = next.values.filter {
-            !banned.contains(it.n)
+            !marked.contains(it.n)
         }
-        val edged = variants.firstOrNull { it.isEdge() }
-        if (edged != null) {
-            return edged
+        if (variants.size == 1) {
+            return variants.first()
         }
-
-        return variants.minWith(
-            compareBy( { it.bannedRating(banned) })
-        )
+        // find with marked neighbor
+        val neighbours = variants.filter { it.next.keys.any { pValue -> marked.contains(pValue) } }
+        if (neighbours.size == 1) {
+            return neighbours.first()
+        } else if (neighbours.size > 1) {
+            throw error("we have problem")
+        } else {
+            // find edge point
+            return variants.minBy { it.next.size }
+        }
     }
 
-    private fun freeConnections(banned: Map<Int, Int>): Int {
-        return next.values.filter { !banned.contains(it.n) }.size
-    }
+}
 
-    private fun bannedRating(banned: Map<Int, Int>): Int {
-        return next.values.filter { banned.contains(it.n) }.minOfOrNull { banned[it.n]!! }!!
+fun show(matrix: Array<IntArray>) {
+    println("MATRIX (${matrix.size}x${matrix[0].size}):")
+    for (i in matrix[0].indices) {
+        print("---")
     }
+    println()
+    for (i in matrix.indices) {
+        for (j in matrix[0].indices) {
+            print(matrix[i][j])
+            print("\t")
+        }
+        println()
+    }
+    repeat(matrix[0].indices.count()) {
+        print("---")
+    }
+    println()
 }

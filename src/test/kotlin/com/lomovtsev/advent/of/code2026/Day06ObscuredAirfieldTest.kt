@@ -20,7 +20,7 @@ class Day06ObscuredAirfieldTest {
             8-3
         """.trimIndent()
 
-        val result = solution.mid(example)
+        val result = solution.midNew(example)
 
         assertEquals(6, result)
     }
@@ -33,7 +33,7 @@ class Day06ObscuredAirfieldTest {
         show(randomMatrix)
         val answer = randomMatrix[n/2][m/2]
         val randomInput = connections(randomMatrix)
-        val result = solution.mid(randomInput)
+        val result = solution.midNew(randomInput)
         assertEquals(answer, result, {
             println()
             "answer: $answer"
@@ -47,12 +47,27 @@ class Day06ObscuredAirfieldTest {
         val randomMatrix = simpleMatrix(n, m)
         show(randomMatrix)
         val answer = randomMatrix[n/2][m/2]
-        val randomInput = connections(randomMatrix)
-        val result = solution.mid(randomInput)
+        val sequenceInput = connections(randomMatrix)
+        val result = solution.midNew(sequenceInput)
         assertEquals(answer, result, {
             println()
             "answer: $answer"
         }) 
+    }
+    
+    @Test
+    fun solvePart01() {
+        val result = solution.midNew(getInput())
+
+        println(result)
+    }
+
+
+    private fun getInput(): String {
+        return Thread.currentThread().contextClassLoader
+            .getResourceAsStream("adventOfCode/day06input.txt")!!
+            .bufferedReader()
+            .use { it.readLines().filter { it.isNotEmpty() }.joinToString(separator = "\n") }
     }
     
     fun simpleMatrix(n: Int, m: Int): Array<IntArray> {
