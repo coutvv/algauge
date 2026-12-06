@@ -31,6 +31,10 @@ data class Grid(
     private val grid: Map<Int, WiredPoint>,
     private val angles: Set<Int>
 ) {
+    fun crawlByMarked(): Int {
+        return 0
+    }
+    
     fun findByBanning(): Int {
         val anyAnglePoint = angles.first()
         var curPoint = grid[anyAnglePoint]!!
@@ -78,8 +82,18 @@ data class Grid(
         // last cache
         print(lineCache.toString())
         println()
+        val answer = lineCache[lineCache.size / 2]
+        return answer
         // TODO: fill cache
-        return curPoint.n // last element by snake walking! not middle
+//        return curPoint.n // last element by snake walking! not middle
+    }
+    
+    fun fill(
+        restoredMatrix: Array<IntArray>, 
+        lineCache: List<Int>, 
+        isRowWalking: Boolean, rowBackward: Boolean, colBackward: Boolean
+    ) {
+        
     }
 }
 
