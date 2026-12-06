@@ -39,25 +39,46 @@ data class Grid(
         var cols = -1
         var counter = 0
         var isRowWalking = true
+        var rowBackward = false
+        var colBackward = false
+        var n: Int // size!
+        var m: Int
+        var restoredMatrix: Array<IntArray>
         val banned = mutableMapOf(anyAnglePoint to size)
+        val lineCache = mutableListOf(curPoint.n)
         while (size < grid.size) {
             counter++
-            print("${curPoint.n} ")
             if ((angles.contains(curPoint.n) && size != 1) || (isRowWalking && counter == rows) || (!isRowWalking && counter == cols)) {
-                if (isRowWalking) {
+                if (rows == -1) {
+                    n = counter
+                    m = grid.size / n
+                    restoredMatrix = Array(n) { IntArray(m) { 0 } }
+                }
+                if (isRowWalking) { // switch to cols
                     isRowWalking = false
                     rows = counter - 1
-                } else {
+                    rowBackward = !rowBackward
+                } else { // switch to rows
                     isRowWalking = true
                     cols = counter - 1
+                    colBackward = !colBackward
                 }
+                
                 counter = 0
+                print(lineCache.toString())
                 println()
+                // TODO: fill cache
+                lineCache.clear()
             }
             curPoint = curPoint.nextEdge(banned)
+            lineCache.add(curPoint.n)
             banned[curPoint.n] = size
             size++
         }
+        // last cache
+        print(lineCache.toString())
+        println()
+        // TODO: fill cache
         return curPoint.n // last element by snake walking! not middle
     }
 }
