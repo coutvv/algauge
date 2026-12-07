@@ -94,6 +94,7 @@ class Day03FoggyForest(
 
 }
 
+val ZERO = Point(0, 0)
 data class Point(val x: Int, val y: Int) {
     fun delta(p: Point): Point {
         return Point(x - p.x, y - p.y)
