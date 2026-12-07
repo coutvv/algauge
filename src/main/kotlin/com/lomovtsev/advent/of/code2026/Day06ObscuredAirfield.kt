@@ -2,8 +2,19 @@ package com.lomovtsev.advent.of.code2026
 
 class Day06ObscuredAirfield {
 
-    fun midNew(input: String): Int {
-        return parseGrid(input).crawlByMarked()
+    fun gridMiddle(input: String): Int {
+        val grid = parseGrid(input) 
+        val restoredMatrix = grid.crawlByMarked()
+        val n = restoredMatrix.size
+        val m = restoredMatrix[0].size
+        return restoredMatrix[n/2][m/2]
+    }
+    
+    fun findCoordination(input: String, known: Map<Int, Point>, target: Int): Point {
+        val grid = parseGrid(input)
+        val restoredMatrix = grid.crawlByMarked()
+        
+        return Point(0, 0)
     }
 
     fun parseGrid(input: String): Grid {
@@ -31,7 +42,7 @@ data class Grid(
     private val grid: Map<Int, WiredPoint>,
     private val angles: Set<Int>
 ) {
-    fun crawlByMarked(): Int {
+    fun crawlByMarked(): Array<IntArray> {
         val anyAnglePoint = angles.first()
         var curPoint = grid[anyAnglePoint]!!
 
@@ -73,8 +84,7 @@ data class Grid(
             restoredMatrix[rows-1][k] = lineCache[k]
         }
         println("<<<restored>>>")
-        show(restoredMatrix)
-        return restoredMatrix[rows/2][cols/2]
+        return restoredMatrix
     }
 }
 

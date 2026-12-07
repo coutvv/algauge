@@ -20,7 +20,7 @@ class Day06ObscuredAirfieldTest {
             8-3
         """.trimIndent()
 
-        val result = solution.midNew(example)
+        val result = solution.gridMiddle(example)
 
         assertEquals(6, result)
     }
@@ -33,7 +33,7 @@ class Day06ObscuredAirfieldTest {
         show(randomMatrix)
         val answer = randomMatrix[n/2][m/2]
         val randomInput = connections(randomMatrix)
-        val result = solution.midNew(randomInput)
+        val result = solution.gridMiddle(randomInput)
         assertEquals(answer, result, {
             println()
             "answer: $answer"
@@ -48,7 +48,7 @@ class Day06ObscuredAirfieldTest {
         show(randomMatrix)
         val answer = randomMatrix[n/2][m/2]
         val sequenceInput = connections(randomMatrix)
-        val result = solution.midNew(sequenceInput)
+        val result = solution.gridMiddle(sequenceInput)
         assertEquals(answer, result, {
             println()
             "answer: $answer"
@@ -57,7 +57,7 @@ class Day06ObscuredAirfieldTest {
     
     @Test
     fun solvePart01() {
-        val result = solution.midNew(getInput())
+        val result = solution.gridMiddle(getInput())
 
         println(result)
     }
