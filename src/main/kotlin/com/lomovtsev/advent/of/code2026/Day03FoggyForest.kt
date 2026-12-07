@@ -94,7 +94,26 @@ class Day03FoggyForest(
 
 }
 
-data class Point(val x: Int, val y: Int)
+data class Point(val x: Int, val y: Int) {
+    fun delta(p: Point): Point {
+        return Point(x - p.x, y - p.y)
+    }
+
+    operator fun plus(p: Point): Point = Point(x + p.x, y + p.y)
+
+    operator fun minus(p: Point): Point = Point(x - p.x, y - p.y)
+
+    operator fun times(k: Int) = Point(x * k, y * k)
+    operator fun div(k: Int) = Point(x / k, y / k)
+
+    operator fun unaryMinus(): Point = Point(-x, -y)
+    
+    override fun toString(): String {
+        return "($x, $y)"
+    }
+    
+    
+}
 
 fun convert(map: List<String>): Day03FoggyForest {
     val n = map.size

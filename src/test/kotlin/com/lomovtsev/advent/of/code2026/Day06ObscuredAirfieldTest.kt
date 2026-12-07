@@ -7,10 +7,7 @@ import kotlin.random.Random
 class Day06ObscuredAirfieldTest {
     val solution = Day06ObscuredAirfield()
 
-
-    @Test
-    fun mid() {
-        val example = """
+    val example = """
             7-8
             6-9,8
             1-4,6
@@ -19,6 +16,9 @@ class Day06ObscuredAirfieldTest {
             3-1
             8-3
         """.trimIndent()
+
+    @Test
+    fun mid() {
 
         val result = solution.gridMiddle(example)
 
@@ -60,6 +60,38 @@ class Day06ObscuredAirfieldTest {
         val result = solution.gridMiddle(getInput())
 
         println(result)
+    }
+    
+    @Test
+    fun solvePart02Example() {
+        val knownPoints = mapOf(
+            1 to Point(11,20),
+            2 to Point(10,22),
+            3 to Point(12,20),
+        )
+        val res7 = solution.findCoordination(example, knownPoints, 7)
+        val res4 = solution.findCoordination(example, knownPoints, 4)
+        val res5 = solution.findCoordination(example, knownPoints, 5)
+        val res6 = solution.findCoordination(example, knownPoints, 6)
+        val res9 = solution.findCoordination(example, knownPoints, 9)
+        
+        assertEquals(Point(12,22), res7)
+        assertEquals(Point(11,22), res5)
+        assertEquals(Point(11,21), res6)
+        assertEquals(Point(10,21), res9)
+        assertEquals(Point(10,20), res4)
+    }
+    
+    @Test
+    fun solvePart02() {
+        val knownPoints = mapOf(
+            1 to Point(47,30),
+            2 to Point(29,59),
+            3 to Point(56,35),
+        )
+        val res2026 = solution.findCoordination(getInput(), knownPoints, 2026)
+        
+        println("HAPPY NEW $res2026 YEAR!")
     }
 
 
