@@ -1,0 +1,34 @@
+package com.lomovtsev.advent.of.code2026
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class Day08WordPassTest {
+    
+    val example = """
+        Seed: abcde
+        Password start: 60
+        Password length: 8
+    """.trimIndent()
+    
+    val solution = Day08WordPass()
+    
+    @Test
+    fun solveExample() {
+        
+        val result = solution.solvePart01(example)
+        
+        assertEquals("dceacbed", result)
+    }
+    
+    @Test
+    fun solvePart01() {
+        val input = getAdventInput("day08input.txt").filter { it.isEmpty() }
+            .joinToString("\n")
+        
+        val result = solution.solvePart01(input)
+        
+        println("result is $result")
+    }
+
+}
