@@ -31,6 +31,7 @@ class Day07LavaFlowsTest {
         val result = solution.find(input)
 
         println("result is $result")
+        assertEquals(Point(10599, 11485), result)
     }
 
     @Test
