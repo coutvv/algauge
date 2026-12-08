@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class Day07LavaFlowsTest {
+
     val example = """
         A is at 10606,13707
         B is +17,-161 from A
@@ -19,7 +20,7 @@ class Day07LavaFlowsTest {
 
     @Test
     fun findShovelExample() {
-        val result = solution.findShovel(example)
+        val result = solution.find(example, "SHOVEL")
 
         assertEquals(Point(10185, 13797), result)
     }
@@ -27,16 +28,17 @@ class Day07LavaFlowsTest {
     @Test
     fun solvePart01() {
         val input = getAdventInput("day07input.txt").joinToString("\n")
-        val result = solution.findShovel(input)
-        
+        val result = solution.find(input)
+
         println("result is $result")
     }
 
-    private fun getInput(): String {
+    @Test
+    fun solvePart02() {
+        val input = getAdventInput("day07input.txt").joinToString("\n")
+        val result = solution.find(input, "X")
 
-        return Thread.currentThread().contextClassLoader
-            .getResourceAsStream("adventOfCode/day07input.txt")!!
-            .bufferedReader()
-            .use { it.readLines().filter { it.isNotEmpty() }.joinToString(separator = "\n") }
+        println("result is $result")
     }
+
 }
