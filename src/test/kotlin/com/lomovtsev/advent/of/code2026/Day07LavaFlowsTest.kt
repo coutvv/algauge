@@ -37,7 +37,7 @@ class Day07LavaFlowsTest {
     @Test
     fun solvePart02() {
         val input = getAdventInput("day07input.txt").joinToString("\n")
-        val result = solution.find(input, "X")
+        val result = solution.findByResolvedTree(input, "X")
 
         println("result is $result")
     }

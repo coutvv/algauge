@@ -7,6 +7,13 @@ class Day07LavaFlows {
         return instructions.findLocation(locationName)!!
     }
 
+    fun findByResolvedTree(input: String, locationName: String = "SHOVEL"): Point {
+        val instructions = parse(input)
+        instructions.resolveLocations()
+
+        return instructions.findLocation(locationName)!!
+    }
+
     private fun process(from: From, locations: MutableMap<String, Point>, froms: MutableMap<String, List<From>>) {
         if (locations.containsKey(from.def)) {
             return // skip
@@ -83,33 +90,112 @@ class Day07LavaFlows {
         ).flatten().filter { !definedLocations.contains(it) }.toSet()
 
         return LocationInstructions(
-            locations, betweens, froms, notDefinedLocations,
+            locations, betweens, froms, notDefinedLocations, definedLocations
         )
     }
 }
 
 data class LocationInstructions(
     private val locations: MutableMap<String, Point>,
-    private val betweens: Map<String, List<Between>>,
-    private val froms: Map<String, List<From>>,
+    private val betweens: MutableMap<String, List<Between>>,
+    private val froms: MutableMap<String, List<From>>,
 
-    private val notDefinedLocations: Set<String>
+    private val notDefinedLocations: Set<String>,
+    private val definedLocations: Set<String>, // also all
+    private val synonyms: Map<String, Set<String>> = findSynonyms(betweens.values.flatten()),
+    private val deltasFrom: Map<List<String>, Point> = froms.values.flatten().associate { it.interval() to it.delta },
 ) {
 
-    fun findLocation(name: String, prev: Set<String> = emptySet()): Point? {
+    fun resolveLocations() {
+        val steps = makeDependencyTree()
+        for (i in 0 until steps.size) {
+            val step = steps[i]
+            var j = 0
+            for (locId in step) {
+                defineLocationSequence(locId)
+                j++
+            }
+        }
+        println("resolve locations done: ${locations.size}/${definedLocations.size}")
+    }
+
+    private fun makeDependencyTree(): List<Set<String>> {
+        val result = mutableListOf<Set<String>>()
+
+        val checkedLocations = mutableSetOf<String>()
+        checkedLocations.addAll(locations.keys)
+
+        var aliveFroms: Map<String, List<From>> = froms
+        var aliveBw: Map<String, List<Between>> = betweens
+        var aliveSynonyms: Map<String, Set<String>> = synonyms
+        while (checkedLocations.size < definedLocations.size) {
+            val nextStep = mutableSetOf<String>()
+
+            aliveFroms = aliveFroms.filter { (name, from) -> !checkedLocations.contains(name) }
+            val newCheckedFroms = aliveFroms.filter { (name, from) -> from.any { it.isResolved(checkedLocations) } }
+            aliveBw = aliveBw.filter { (name, from) -> !checkedLocations.contains(name) }
+            val newCheckedBw = aliveBw.filter { (name, bw) -> bw.any { it.isResolved(name, checkedLocations) } }
+            aliveSynonyms = aliveSynonyms.filter { (name, synonyms) -> !checkedLocations.contains(name) }
+            val newSynonyms =
+                aliveSynonyms.filter { (name, synonyms) -> synonyms.any { checkedLocations.contains(it) } }
+            val newBwDiff = aliveBw.values.flatten().map { bwIsDeltaDefined(it, checkedLocations) }
+                .flatten()
+
+            nextStep.addAll(newCheckedFroms.keys)
+            checkedLocations.addAll(newCheckedFroms.keys)
+            nextStep.addAll(newCheckedBw.keys)
+            checkedLocations.addAll(newCheckedBw.keys)
+            nextStep.addAll(newSynonyms.keys)
+            checkedLocations.addAll(newSynonyms.keys)
+            nextStep.addAll(newBwDiff)
+            checkedLocations.addAll(newBwDiff)
+
+            if (nextStep.isNotEmpty()) {
+                println("alive from: ${aliveFroms.size}, alive bw: ${aliveBw.size}")
+                result.add(nextStep)
+            } else {
+                println("zero shit...")
+                break
+            }
+        }
+        println("not defined froms: ${aliveFroms.size}")
+        println("not defined bws: ${aliveBw.size}")
+        println("not defined synonyms: ${aliveSynonyms.size}")
+
+        println("----------------------------------------------------------------------------------------------------")
+        locations.forEach { (name, p) ->
+            println("$name is at $p")
+        }
+        println("----------------------------------------------------------------------------------------------------")
+        aliveSynonyms.forEach { (name, syn) ->
+            println("$name is $syn")
+        }
+        println("----------------------------------------------------------------------------------------------------")
+        aliveFroms.values.flatten().distinct().forEach { println(it) }
+        println("----------------------------------------------------------------------------------------------------")
+        aliveBw.values.flatten().distinct().forEach { println(it) }
+        println("----------------------------------------------------------------------------------------------------")
+
+        return result
+    }
+
+    fun defineLocationSequence(name: String): Point? {
         if (locations.containsKey(name)) {
             return locations[name]!!
         }
-        if (prev.contains(name)) {
-            println("cycling search go back!")
-            return null
+        if (synonyms.containsKey(name)) {
+            val synonymPoint = synonyms[name]!!.filter { locations.containsKey(it) }.map { locations[it] }.firstOrNull()
+            if (synonymPoint != null) {
+                defineLocation(name, synonymPoint)
+                return synonymPoint
+            }
         }
         if (froms.containsKey(name)) {
             for (from in froms[name]!!) {
-                val locationPoint = findLocation(from.location, prev + name)
+                val locationPoint = locations[from.location]
                 if (locationPoint != null) {
                     val fromPoint = locationPoint + from.delta
-                    locations[name] = fromPoint
+                    defineLocation(name, fromPoint)
                     return fromPoint
                 }
             }
@@ -117,18 +203,118 @@ data class LocationInstructions(
 
         if (betweens.containsKey(name)) {
             for (between in betweens[name]!!) {
-                val whatToFind = between.whatToFind(name)
-                val pointA = findLocation(whatToFind[0], prev + name)
-                val pointB = findLocation(whatToFind[1], prev + name)
-                if (pointA != null && pointB != null) {
-                    val result = between.calculate(name, pointA, pointB)
-                    locations[name] = result
+                val whatToFind = between.except(name)
+                val p0 = locations[whatToFind[0]]
+                val p1 = locations[whatToFind[1]]
+                if (p0 != null && p1 != null) {
+                    val result = between.calculate(name, p0, p1)
+                    defineLocation(name, result)
+                    return result
+                }
+                val zagadka = bwIsDeltaDefined(between)
+                if (zagadka.isNotEmpty()) { // TODO: universalize algorithm
+                    if (!zagadka.contains(between.mid)) {
+                        val ab = between.interval()
+                        val delta = deltasFrom[ab]!!
+                        val mid = locations[between.mid]!!
+                        val aPoint = mid - delta / 2
+                        val bPoint = mid + delta / 2
+                        defineLocation(between.a, aPoint)
+                        defineLocation(between.b, bPoint)
+                    } else if (!zagadka.contains(between.a)) {
+                        val mb = between.except(between.a)
+                        val delta = deltasFrom[mb]!!
+                        val aPoint = locations[between.a]!!
+                        val mPoint = aPoint + delta
+                        val bPoint = mPoint + delta
+                        defineLocation(between.mid, mPoint)
+                        defineLocation(between.b, bPoint)
+                    } else if (!zagadka.contains(between.b)) {
+                        val am = between.except(between.b)
+                        val delta = deltasFrom[am]!!
+                        val bPoint = locations[between.b]!!
+                        val aPoint = bPoint - (delta * 2)
+                        val mPoint = bPoint - delta
+                        defineLocation(between.a, aPoint)
+                        defineLocation(between.mid, mPoint)
+                    }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun bwIsDeltaDefined(bw: Between, defined: Set<String> = locations.keys): List<String> {
+        val ab = bw.interval()
+        val am = bw.except(bw.b)
+        val mb = bw.except(bw.a)
+        if (defined.contains(bw.mid) && deltasFrom.containsKey(ab)) {
+            return ab
+        }
+        if (defined.contains(bw.b) && deltasFrom.containsKey(am)) {
+            return am
+        }
+        if (defined.contains(bw.a) && deltasFrom.containsKey(mb)) {
+            return mb
+        }
+        return emptyList()
+    }
+
+    fun findLocation(name: String, prev: Set<String> = emptySet()): Point? {
+        if (locations.containsKey(name)) {
+            return locations[name]!!
+        }
+        if (prev.contains(name)) {
+            return null
+        }
+        if (froms.containsKey(name)) {
+            for (from in froms[name]!!) {
+                val locationPoint = findLocation(from.location, prev + name)
+                if (locationPoint != null) {
+                    val fromPoint = locationPoint + from.delta
+                    defineLocation(name, fromPoint)
+                    return fromPoint
+                }
+            }
+        }
+
+        if (betweens.containsKey(name)) {
+            for (between in betweens[name]!!) {
+                val whatToFind = between.except(name)
+                val p0 = findLocation(whatToFind[0], prev + name)
+                val p1 = findLocation(whatToFind[1], prev + name)
+                if (p0 != null && p1 != null) {
+                    val result = between.calculate(name, p0, p1)
+                    defineLocation(name, result)
                     return result
                 }
             }
         }
-        throw IllegalArgumentException("Location $name not exist")
+//        throw IllegalArgumentException("can't find $name")
+        return null
     }
+
+    private fun defineLocation(name: String, point: Point) {
+        locations[name] = point
+        betweens.remove(name)
+        froms.remove(name)
+    }
+}
+
+fun findSynonyms(bws: List<Between>): Map<String, Set<String>> {
+    val result = mutableMapOf<String, Set<String>>()
+    for (b1 in bws) {
+        for (b2 in bws) {
+            if (b1 != b2) {
+                val syn = b1.isSynonyms(b2)
+                if (syn != null) {
+                    result[syn.first] = result.getOrDefault(syn.first, emptySet()) + syn.second
+                    result[syn.second] = result.getOrDefault(syn.second, emptySet()) + syn.first
+                }
+            }
+        }
+    }
+    return result
 }
 
 data class Between(
@@ -136,13 +322,32 @@ data class Between(
     val b: String,
     val mid: String
 ) {
-    fun whatToFind(name: String): List<String> {
+    fun isSynonyms(other: Between): Pair<String, String>? {
+        if (a != other.a) {
+            if (b == other.b && mid == other.mid) {
+                return Pair(a, other.a)
+            }
+        }
+        if (b != other.b && mid == other.mid && a == other.a) {
+            return Pair(b, other.b)
+        }
+        if (mid != other.mid && b == other.b && a == other.a) {
+            return Pair(mid, other.mid)
+        }
+        return null
+    }
+
+    fun except(name: String): List<String> {
         return when (name) {
             mid -> listOf(a, b)
             a -> listOf(b, mid)
             b -> listOf(a, mid)
             else -> throw IllegalArgumentException("Location $name not found")
         }
+    }
+
+    fun interval(): List<String> {
+        return listOf(a, b)
     }
 
     /**
@@ -158,6 +363,24 @@ data class Between(
             return p2 * 2 - p1
         }
     }
+
+    fun isResolved(name: String, checked: Set<String>): Boolean {
+        if (mid == name) {
+            return checked.contains(a) && checked.contains(b)
+        }
+        if (name == a) {
+            return checked.contains(mid) && checked.contains(b)
+        }
+        if (name == b) {
+            return checked.contains(a) && checked.contains(mid)
+        }
+        println("wrong between $this for $name")
+        return false
+    }
+
+    override fun toString(): String {
+        return "$mid is between $a and $b"
+    }
 }
 
 data class From(
@@ -166,4 +389,16 @@ data class From(
     val def: String
 ) {
     fun reverse(): From = From(def, -delta, location)
+
+    fun isResolved(checked: Set<String>): Boolean {
+        return checked.contains(location)
+    }
+
+    override fun toString(): String {
+        return "$def is $delta from $location"
+    }
+
+    fun interval(): List<String> {
+        return listOf(location, def)
+    }
 }
