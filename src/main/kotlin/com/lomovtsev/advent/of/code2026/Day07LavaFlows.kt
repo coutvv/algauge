@@ -287,11 +287,40 @@ data class LocationInstructions(
                     val result = between.calculate(name, p0, p1)
                     defineLocation(name, result)
                     return result
+                } else if (p0 != null || p1 != null) {
+                    val zagadka = bwIsDeltaDefined(between) // jesus... wtf
+                    if (zagadka.isNotEmpty()) { // TODO: universalize 
+                        if (!zagadka.contains(between.mid)) {
+                            val ab = between.interval()
+                            val delta = deltasFrom[ab]!!
+                            val mid = locations[between.mid]!!
+                            val aPoint = mid - delta / 2
+                            val bPoint = mid + delta / 2
+                            defineLocation(between.a, aPoint)
+                            defineLocation(between.b, bPoint)
+                        } else if (!zagadka.contains(between.a)) {
+                            val mb = between.except(between.a)
+                            val delta = deltasFrom[mb]!!
+                            val aPoint = locations[between.a]!!
+                            val mPoint = aPoint + delta
+                            val bPoint = mPoint + delta
+                            defineLocation(between.mid, mPoint)
+                            defineLocation(between.b, bPoint)
+                        } else if (!zagadka.contains(between.b)) {
+                            val am = between.except(between.b)
+                            val delta = deltasFrom[am]!!
+                            val bPoint = locations[between.b]!!
+                            val aPoint = bPoint - (delta * 2)
+                            val mPoint = bPoint - delta
+                            defineLocation(between.a, aPoint)
+                            defineLocation(between.mid, mPoint)
+                        }
+                    }
                 }
             }
         }
-//        throw IllegalArgumentException("can't find $name")
-        return null
+        throw IllegalArgumentException("can't find $name")
+//        return null
     }
 
     private fun defineLocation(name: String, point: Point) {
