@@ -23,7 +23,7 @@ class Day08WordPassTest {
     
     @Test
     fun solvePart01() {
-        val input = getAdventInput("day08input.txt").filter { it.isEmpty() }
+        val input = getAdventInput("day08input.txt").filter { it.isNotEmpty() }
             .joinToString("\n")
         
         val result = solution.solvePart01(input)
@@ -31,4 +31,11 @@ class Day08WordPassTest {
         println("result is $result")
     }
 
+    @Test
+    fun testReadSeedContinue() {
+        val passBuilder = PassBuilder(mutableListOf("fuckyou", "asshole", "mother"))
+        
+        val r = passBuilder.readSeedContinue(4, 13)
+        assertEquals("youassholemot", r)
+    }
 }
