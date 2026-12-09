@@ -10,6 +10,20 @@ class Day07LavaFlows {
     fun findByResolvedTree(input: String, locationName: String = "SHOVEL"): Point {
         val instructions = parse(input)
         instructions.resolveLocations()
+        
+        val uniqSynonyms = mutableSetOf<String>()
+        val undefLocations = instructions.definedLocations.filter { !instructions.locations.contains(it) }
+        val result = mutableSetOf<String>()
+        undefLocations.forEach { undefLocation ->
+            val locSyn = instructions.synonyms[undefLocation] ?: emptySet()
+            if (locSyn.any { uniqSynonyms.contains(it) }) {
+                // skip
+            } else {
+                uniqSynonyms.add(undefLocation)
+                result.add(undefLocation)
+            }
+        }
+        println(result)
 
         return instructions.findLocation(locationName)!!
     }
@@ -354,6 +368,24 @@ fun findSynonyms(bws: List<Between>, froms: List<From>): Map<String, Set<String>
             }
         }
     }
+    
+    val synonymCloud = mutableListOf<MutableSet<String>>()
+    result.forEach { (source, list) ->
+        val prev = synonymCloud.filter { it.contains(source) || list.any { sy ->  it.contains(sy) } }
+        if (prev.isEmpty()) {
+            synonymCloud.add((list + source).toMutableSet())
+        } else if (prev.size == 1) {
+            synonymCloud.first().addAll(list + source)
+        } else { // merge!
+            prev.forEach { synonymCloud.remove(it) }
+            synonymCloud.add(prev.flatten().toMutableSet())
+        }
+    }
+    synonymCloud.forEach { cloud ->
+        cloud.forEach { syn ->
+            result[syn] = cloud
+        }
+    }
     return result
 }
 
@@ -389,11 +421,12 @@ data class Between(
             setOf(b, mid)
         )
     }
+
     fun isOnStraightLine(other: Between): Boolean {
         val otherIntervals = other.allIntervals()
         return this.allIntervals().any { otherIntervals.contains(it) }
     }
-    
+
     fun isSynonyms(other: Between): Pair<String, String>? {
         if (a != other.a) {
             if (b == other.b && mid == other.mid) {
@@ -471,6 +504,7 @@ data class From(
         }
         return null
     }
+
     fun reverse(): From = From(def, -delta, location)
 
     fun isResolved(checked: Set<String>): Boolean {
