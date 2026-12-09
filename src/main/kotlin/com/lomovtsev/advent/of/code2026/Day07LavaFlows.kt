@@ -10,7 +10,7 @@ class Day07LavaFlows {
     fun findByResolvedTree(input: String, locationName: String = "SHOVEL"): Point {
         val instructions = parse(input)
         instructions.resolveLocations()
-        
+
         val uniqSynonyms = mutableSetOf<String>()
         val undefLocations = instructions.definedLocations.filter { !instructions.locations.contains(it) }
         val result = mutableSetOf<String>()
@@ -111,13 +111,16 @@ class Day07LavaFlows {
 
 data class LocationInstructions(
     val locations: MutableMap<String, Point>,
-    val betweens: MutableMap<String, List<Between>>,
-    val froms: MutableMap<String, List<From>>,
+    var betweens: MutableMap<String, List<Between>>,
+    var froms: MutableMap<String, List<From>>,
 
     val notDefinedLocations: Set<String>,
     val definedLocations: Set<String>, // also all
-    val synonyms: Map<String, Set<String>> = findSynonyms(betweens.values.flatten(), froms.values.flatten()),
+    val synonyms: MutableMap<String, Set<String>> = findSynonyms(betweens.values.flatten(), froms.values.flatten()),
     val deltasFrom: Map<List<String>, Point> = froms.values.flatten().associate { it.interval() to it.delta },
+    val straights: List<List<Between>> = StraightLine(betweens.values.flatten(), deltasFrom).findStraightBetweens(
+        synonyms
+    )
 ) {
 
     fun resolveLocations() {
@@ -333,8 +336,8 @@ data class LocationInstructions(
                 }
             }
         }
-        throw IllegalArgumentException("can't find $name")
-//        return null
+//        throw IllegalArgumentException("can't find $name")
+        return null
     }
 
     private fun defineLocation(name: String, point: Point) {
@@ -342,9 +345,47 @@ data class LocationInstructions(
         betweens.remove(name)
         froms.remove(name)
     }
+
+    fun addSynonyms(meh: MutableMap<String, Set<String>>) {
+        val result = synonyms
+        meh.forEach { (source, set) ->
+            synonyms[source] = synonyms.getOrDefault(source, emptySet()) + set
+            set.forEach {
+                synonyms[it] = synonyms.getOrDefault(it, setOf()) + set
+            }
+        }
+        val synonymCloud = mutableListOf<MutableSet<String>>()
+        result.forEach { (source, list) ->
+            val prev = synonymCloud.filter { it.contains(source) || list.any { sy -> it.contains(sy) } }
+            if (prev.isEmpty()) {
+                synonymCloud.add((list + source).toMutableSet())
+            } else if (prev.size == 1) {
+                synonymCloud.first().addAll(list + source)
+            } else { // merge!
+                prev.forEach { synonymCloud.remove(it) }
+                synonymCloud.add(prev.flatten().toMutableSet())
+            }
+        }
+        synonymCloud.forEach { cloud ->
+            cloud.forEach { syn ->
+                synonyms[syn] = cloud
+            }
+        }
+        this.betweens = this.betweens
+            .filter { (loc, _) -> synonyms.getOrDefault(loc, setOf(loc)).first() == loc }
+            .map { (loc, bws) ->
+                loc to bws.map { it.convertBw(synonyms) }
+            }.toMap().toMutableMap()
+        this.froms = this.froms
+            .filter { (loc, _) -> synonyms.getOrDefault(loc, setOf(loc)).first() == loc }
+            .map { (loc, bws) ->
+                loc to bws.map { it.convertBySynonyms(synonyms) }
+            }.toMap().toMutableMap()
+    }
+
 }
 
-fun findSynonyms(bws: List<Between>, froms: List<From>): Map<String, Set<String>> {
+fun findSynonyms(bws: List<Between>, froms: List<From>): MutableMap<String, Set<String>> {
     val result = mutableMapOf<String, Set<String>>()
     for (b1 in bws) {
         for (b2 in bws) {
@@ -368,10 +409,10 @@ fun findSynonyms(bws: List<Between>, froms: List<From>): Map<String, Set<String>
             }
         }
     }
-    
+
     val synonymCloud = mutableListOf<MutableSet<String>>()
     result.forEach { (source, list) ->
-        val prev = synonymCloud.filter { it.contains(source) || list.any { sy ->  it.contains(sy) } }
+        val prev = synonymCloud.filter { it.contains(source) || list.any { sy -> it.contains(sy) } }
         if (prev.isEmpty()) {
             synonymCloud.add((list + source).toMutableSet())
         } else if (prev.size == 1) {
@@ -393,11 +434,14 @@ data class StraightLine(
     val bws: List<Between>,
     val deltas: Map<List<String>, Point>
 ) {
-    fun findStraightBetweens(): List<List<Between>> {
+    fun findStraightBetweens(
+        synonymCloud: Map<String, Set<String>> = emptyMap()
+    ): List<List<Between>> {
         val straightBw = mutableMapOf<Between, MutableList<Between>>()
-        for ((i, mainBw) in bws.withIndex()) {
-            for (j in i until bws.size) {
-                val additionalBw = bws[j]
+        val comparableBw = bws.map { it.convertBw(synonymCloud) }
+        for ((i, mainBw) in comparableBw.withIndex()) {
+            for (j in i until comparableBw.size) {
+                val additionalBw = comparableBw[j]
                 if (mainBw.isOnStraightLine(additionalBw)) {
                     val candidate = straightBw.getOrDefault(mainBw, mutableListOf(mainBw))
                     straightBw[additionalBw] = candidate
@@ -414,6 +458,13 @@ data class Between(
     val b: String,
     val mid: String
 ) {
+    fun convertBw(synonymCloud: Map<String, Set<String>>): Between {
+        val synA = synonymCloud.getOrDefault(a, setOf(a)).first()
+        val synB = synonymCloud.getOrDefault(b, setOf(b)).first()
+        val synMid = synonymCloud.getOrDefault(mid, setOf(mid)).first()
+        return Between(synA, synB, synMid)
+    }
+
     fun allIntervals(): Set<Set<String>> {
         return setOf(
             setOf(a, b),
@@ -429,14 +480,14 @@ data class Between(
 
     fun isSynonyms(other: Between): Pair<String, String>? {
         if (a != other.a) {
-            if (b == other.b && mid == other.mid) {
+            if (b == other.b && mid == other.mid || b == other.mid && mid == other.b) {
                 return Pair(a, other.a)
             }
         }
-        if (b != other.b && mid == other.mid && a == other.a) {
+        if (b != other.b && (mid == other.mid && a == other.a || mid == other.a && a == other.mid)) {
             return Pair(b, other.b)
         }
-        if (mid != other.mid && b == other.b && a == other.a) {
+        if (mid != other.mid && (b == other.b && a == other.a || b == other.a && a == other.b)) {
             return Pair(mid, other.mid)
         }
         return null
@@ -483,6 +534,10 @@ data class Between(
         return false
     }
 
+    fun locations(): Set<String> {
+        return setOf(a, mid, b)
+    }
+
     override fun toString(): String {
         return "$mid is between $a and $b"
     }
@@ -493,6 +548,13 @@ data class From(
     val delta: Point,
     val def: String
 ) {
+
+    fun convertBySynonyms(synonymCloud: Map<String, Set<String>>): From {
+        val synLoc = synonymCloud.getOrDefault(location, setOf(location)).first()
+        val synDef = synonymCloud.getOrDefault(def, setOf(def)).first()
+        return From(synLoc, delta, synDef)
+    }
+
     fun hasSynonyms(other: From): Pair<String, String>? {
         if (delta == other.delta) {
             if (location == other.location && def != other.def) {
