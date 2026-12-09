@@ -22,6 +22,20 @@ class Day08WordPassTest {
     }
     
     @Test
+    fun profileSolution() {
+        val sss = """
+            Seed: abcde
+            Password start: 10000000
+            Password length: 8
+        """.trimIndent()
+        val result = solution.solveAndReturn(sss)
+        val whole = result.lines.joinToString("")
+        val pepe = whole.split("abcde")
+        println(result)
+        
+    }
+    
+    @Test
     fun solvePart01() {
         val input = getAdventInput("day08input.txt").filter { it.isNotEmpty() }
             .joinToString("\n")
@@ -37,5 +51,16 @@ class Day08WordPassTest {
         
         val r = passBuilder.readSeedContinue(4, 13)
         assertEquals("youassholemot", r)
+    }
+    
+    @Test
+    fun solveAlternatively() {
+
+        val input = getAdventInput("day08input.txt").filter { it.isNotEmpty() }
+            .joinToString("\n")
+
+        val result = solution.solveAlternatively(input, 10_000_0)
+
+        println("result is $result") 
     }
 }
