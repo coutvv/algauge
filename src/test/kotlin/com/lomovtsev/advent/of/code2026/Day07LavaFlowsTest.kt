@@ -41,5 +41,38 @@ class Day07LavaFlowsTest {
 
         println("result is $result")
     }
+    
+    @Test
+    fun findStraightBetweens() {
+        val input = """
+            B is between A and C
+            C is between B and D
+            A is 9,0 from D
+            B is at 3,0
+        """.trimIndent()
+        val instructions = solution.parse(input)
+        
+        val allBws = instructions.betweens.values.flatten()
+        val result = StraightLine(
+            allBws, instructions.deltasFrom
+        ).findStraightBetweens()
+        
+        assertEquals(1, result.size)
+    }
+    
+    @Test
+    fun findStraightsInInput() {
+
+        val input = getAdventInput("day07input.txt").joinToString("\n")
+
+        val instructions = solution.parse(input)
+
+        val allBws = instructions.betweens.values.flatten()
+        val result = StraightLine(
+            allBws, instructions.deltasFrom
+        ).findStraightBetweens()
+        
+        println("result is $result")
+    }
 
 }

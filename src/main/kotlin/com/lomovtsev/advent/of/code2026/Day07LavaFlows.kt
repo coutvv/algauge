@@ -51,7 +51,7 @@ class Day07LavaFlows {
         }
     }
 
-    private fun parse(input: String): LocationInstructions {
+    fun parse(input: String): LocationInstructions {
         val locations = mutableMapOf<String, Point>()
         val betweens = mutableMapOf<String, List<Between>>()
         val froms: MutableMap<String, List<From>> = mutableMapOf()
@@ -96,14 +96,14 @@ class Day07LavaFlows {
 }
 
 data class LocationInstructions(
-    private val locations: MutableMap<String, Point>,
-    private val betweens: MutableMap<String, List<Between>>,
-    private val froms: MutableMap<String, List<From>>,
+    val locations: MutableMap<String, Point>,
+    val betweens: MutableMap<String, List<Between>>,
+    val froms: MutableMap<String, List<From>>,
 
-    private val notDefinedLocations: Set<String>,
-    private val definedLocations: Set<String>, // also all
-    private val synonyms: Map<String, Set<String>> = findSynonyms(betweens.values.flatten()),
-    private val deltasFrom: Map<List<String>, Point> = froms.values.flatten().associate { it.interval() to it.delta },
+    val notDefinedLocations: Set<String>,
+    val definedLocations: Set<String>, // also all
+    val synonyms: Map<String, Set<String>> = findSynonyms(betweens.values.flatten(), froms.values.flatten()),
+    val deltasFrom: Map<List<String>, Point> = froms.values.flatten().associate { it.interval() to it.delta },
 ) {
 
     fun resolveLocations() {
@@ -330,7 +330,7 @@ data class LocationInstructions(
     }
 }
 
-fun findSynonyms(bws: List<Between>): Map<String, Set<String>> {
+fun findSynonyms(bws: List<Between>, froms: List<From>): Map<String, Set<String>> {
     val result = mutableMapOf<String, Set<String>>()
     for (b1 in bws) {
         for (b2 in bws) {
@@ -343,7 +343,38 @@ fun findSynonyms(bws: List<Between>): Map<String, Set<String>> {
             }
         }
     }
+    for (f1 in froms) {
+        for (f2 in froms) {
+            if (f1 != f2) {
+                val syn = f1.hasSynonyms(f2)
+                if (syn != null) {
+                    result[syn.first] = result.getOrDefault(syn.first, emptySet()) + syn.second
+                    result[syn.second] = result.getOrDefault(syn.second, emptySet()) + syn.first
+                }
+            }
+        }
+    }
     return result
+}
+
+data class StraightLine(
+    val bws: List<Between>,
+    val deltas: Map<List<String>, Point>
+) {
+    fun findStraightBetweens(): List<List<Between>> {
+        val straightBw = mutableMapOf<Between, MutableList<Between>>()
+        for ((i, mainBw) in bws.withIndex()) {
+            for (j in i until bws.size) {
+                val additionalBw = bws[j]
+                if (mainBw.isOnStraightLine(additionalBw)) {
+                    val candidate = straightBw.getOrDefault(mainBw, mutableListOf(mainBw))
+                    straightBw[additionalBw] = candidate
+                    candidate.add(additionalBw)
+                }
+            }
+        }
+        return straightBw.values.map { it.distinct() }.filter { it.size > 2 }.distinct()
+    }
 }
 
 data class Between(
@@ -351,6 +382,18 @@ data class Between(
     val b: String,
     val mid: String
 ) {
+    fun allIntervals(): Set<Set<String>> {
+        return setOf(
+            setOf(a, b),
+            setOf(a, mid),
+            setOf(b, mid)
+        )
+    }
+    fun isOnStraightLine(other: Between): Boolean {
+        val otherIntervals = other.allIntervals()
+        return this.allIntervals().any { otherIntervals.contains(it) }
+    }
+    
     fun isSynonyms(other: Between): Pair<String, String>? {
         if (a != other.a) {
             if (b == other.b && mid == other.mid) {
@@ -417,6 +460,17 @@ data class From(
     val delta: Point,
     val def: String
 ) {
+    fun hasSynonyms(other: From): Pair<String, String>? {
+        if (delta == other.delta) {
+            if (location == other.location && def != other.def) {
+                return Pair(def, other.def)
+            }
+            if (def == other.def && location != other.location) {
+                return Pair(location, other.location)
+            }
+        }
+        return null
+    }
     fun reverse(): From = From(def, -delta, location)
 
     fun isResolved(checked: Set<String>): Boolean {
