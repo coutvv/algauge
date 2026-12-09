@@ -1,5 +1,6 @@
 package com.lomovtsev.advent.of.code2026
 
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class Day09PeacefulParlorTest {
@@ -11,12 +12,19 @@ class Day09PeacefulParlorTest {
         ......
         ...#..
     """.trimIndent()
-    val solution = Day09PeacefulParlor()
+    val partlyFixedBoard = """
+        F-7#F7
+        L.....
+        F..JF.
+        L..7..
+        F.....
+        L-J#LJ
+    """.trimIndent()
 
     @Test
     fun testParsingBoard() {
         val exampleBoard = parseBoard(example)
-        
-        println(exampleBoard)
+        exampleBoard.fixPartly()
+        assertEquals(partlyFixedBoard, exampleBoard.toString())
     }
 }
