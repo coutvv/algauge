@@ -24,8 +24,8 @@ class Day07LavaFlows {
             }
         }
         println(result)
-
-        return instructions.findLocation(locationName)!!
+        val finResult = instructions.findLocation(locationName)
+        return finResult!!
     }
 
     private fun process(from: From, locations: MutableMap<String, Point>, froms: MutableMap<String, List<From>>) {
@@ -281,12 +281,22 @@ data class LocationInstructions(
         if (locations.containsKey(name)) {
             return locations[name]!!
         }
+        val oneName = synonyms.getOrDefault(name, setOf(name)).first()
+        if (synonyms.containsKey(name)) {
+            for (synonym in synonyms[name]!!) {
+                if (locations.containsKey(synonym)) {
+                    val point = locations[synonym]!!
+                    defineLocation(name, point)
+                    return point
+                }
+            }
+        }
         if (prev.contains(name)) {
             return null
         }
-        if (froms.containsKey(name)) {
-            for (from in froms[name]!!) {
-                val locationPoint = findLocation(from.location, prev + name)
+        if (froms.containsKey(oneName)) {
+            for (from in froms[oneName]!!) {
+                val locationPoint = findLocation(from.location, prev + oneName)
                 if (locationPoint != null) {
                     val fromPoint = locationPoint + from.delta
                     defineLocation(name, fromPoint)
@@ -295,11 +305,11 @@ data class LocationInstructions(
             }
         }
 
-        if (betweens.containsKey(name)) {
-            for (between in betweens[name]!!) {
-                val whatToFind = between.except(name)
-                val p0 = findLocation(whatToFind[0], prev + name)
-                val p1 = findLocation(whatToFind[1], prev + name)
+        if (betweens.containsKey(oneName)) {
+            for (between in betweens[oneName]!!) {
+                val whatToFind = between.except(oneName)
+                val p0 = findLocation(whatToFind[0], prev + oneName)
+                val p1 = findLocation(whatToFind[1], prev + oneName)
                 if (p0 != null && p1 != null) {
                     val result = between.calculate(name, p0, p1)
                     defineLocation(name, result)
@@ -562,6 +572,8 @@ data class From(
             }
             if (def == other.def && location != other.location) {
                 return Pair(location, other.location)
+            } else {
+                val noshit = 1L
             }
         }
         return null

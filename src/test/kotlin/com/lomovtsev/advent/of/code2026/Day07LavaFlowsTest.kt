@@ -68,11 +68,23 @@ class Day07LavaFlowsTest {
         val instructions = solution.parse(input)
 
         val allBws = instructions.betweens.values.flatten()
-        val result = StraightLine(
-            allBws, instructions.deltasFrom
-        ).findStraightBetweens()
-        
-        println("result is $result")
+        var i = 0
+        var prevSynonyms = mapOf<String, Set<String>>()
+        while (i < 900) {
+            val result = StraightLine(
+                allBws, instructions.deltasFrom
+            ).findStraightBetweens(instructions.synonyms)
+            val meh = findSynonyms(result.flatten(), instructions.froms.values.flatten()) // may be need more cycles? 
+            instructions.addSynonyms(meh)
+            if (meh == prevSynonyms) {
+                break
+            }
+            prevSynonyms = meh
+            i++
+        }
+
+        val finishHim = solution.findByResolvedTree(input, "X")
+        println("result is $finishHim")
     }
 
 }
