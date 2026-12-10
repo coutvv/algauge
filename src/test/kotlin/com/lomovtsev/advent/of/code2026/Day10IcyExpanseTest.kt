@@ -18,6 +18,7 @@ class Day10IcyExpanseTest {
     @Test
     fun exampleTest() {
         val regions = parseRegions(example)
+        assertEquals(3, regions.size)
         
         var result = 1
         for (region in regions) {
