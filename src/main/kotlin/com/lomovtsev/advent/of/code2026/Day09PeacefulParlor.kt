@@ -45,6 +45,10 @@ class Board(
         } while (lastChanges > 0)
     }
     
+    fun fixFully() {
+        TODO()
+    }
+    
     fun calcTime(): Long {
         var result = 0L
         for (i in 0 until n) {
