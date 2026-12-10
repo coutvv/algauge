@@ -27,7 +27,7 @@ class Board(
     }
 
     fun fixPartly() {
-        var lastChanges = 0
+        var lastChanges: Int
         do {
             lastChanges = 0
             for (i in 0 until n) {
@@ -43,6 +43,19 @@ class Board(
                 }
             }
         } while (lastChanges > 0)
+    }
+    
+    fun calcTime(): Long {
+        var result = 0L
+        for (i in 0 until n) {
+            for (j in 0 until n) {
+                val trace = matrix[i][j]
+                if (trace is Survivor) {
+                    result += trace.positionFactor() * trace.basePrice()
+                }
+            }
+        }
+        return result
     }
 }
 
@@ -76,6 +89,7 @@ sealed class Trace(val x: Int, val y: Int, val matrix: Array<Array<Trace>>?, val
     }
 
     open fun basePrice(): Int = 0
+    fun positionFactor(): Int = (1 + x + 1000 * y)
 
     override fun toString(): String = "?"
 
