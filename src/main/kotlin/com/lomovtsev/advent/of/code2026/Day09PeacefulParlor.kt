@@ -42,15 +42,38 @@ class Board(
                     }
                 }
             }
-        } while( lastChanges > 0)
+        } while (lastChanges > 0)
     }
 }
 
-sealed class Trace(val x: Int, val y: Int, val matrix: Array<Array<Trace>>?) {
+// x - height, y - weight : сверху/вниз слева/направо
+sealed class Trace(val x: Int, val y: Int, val matrix: Array<Array<Trace>>?, val n: Int = matrix?.size ?: 0) {
     open fun up(): Boolean = false
     open fun down(): Boolean = false
     open fun left(): Boolean = false
     open fun right(): Boolean = false
+
+    open fun isConnectable(): Boolean = false
+
+    fun getUp(): Trace? {
+        if (x == 0) return null
+        return matrix!![x - 1][y]
+    }
+
+    fun getDown(): Trace? {
+        if (x == n - 1) return null
+        return matrix!![x + 1][y]
+    }
+
+    fun getLeft(): Trace? {
+        if (y == 0) return null
+        return matrix!![x][y - 1]
+    }
+
+    fun getRight(): Trace? {
+        if (y == n - 1) return null
+        return matrix!![x][y + 1]
+    }
 
     open fun basePrice(): Int = 0
 
@@ -58,25 +81,13 @@ sealed class Trace(val x: Int, val y: Int, val matrix: Array<Array<Trace>>?) {
 
     open fun fitTrace(): Trace? = null
 
-    fun isLeftConnected(): Boolean {
-        if (y == 0) return false
-        return matrix!![x][y-1].right()
-    }
+    fun isLeftConnected(): Boolean = getLeft()?.right() ?: false
 
-    fun isRightConnected(): Boolean {
-        if (y == matrix!!.size - 1) return false
-        return matrix[x][y+1].left()
-    }
+    fun isRightConnected(): Boolean = getRight()?.left() ?: false
 
-    fun isUpConnected(): Boolean {
-        if (x == 0) return false
-        return matrix!![x-1][y].down()
-    }
+    fun isUpConnected(): Boolean = getUp()?.down() ?: false
 
-    fun isDownConnected(): Boolean {
-        if (x == matrix!!.size - 1) return false
-        return matrix[x+1][y].up()
-    }
+    fun isDownConnected(): Boolean = getDown()?.up() ?: false
 }
 
 
@@ -94,80 +105,91 @@ class Damaged(x: Int, y: Int, matrix: Array<Array<Trace>>?) : Trace(x, y, matrix
     override fun toString(): String = "."
 
     override fun fitTrace(): Trace? {
-        var counter = 0
-        if (isLeftConnected()) counter++
-        if (isRightConnected()) counter++
-        if (isUpConnected()) counter++
-        if (isDownConnected()) counter++
-        if (counter < 2) {
-            println("there is fucking errors")
-            return null
+        val toLeft = isLeftConnected() && getLeft() is Survivor
+        val toRight = isRightConnected() && getRight() is Survivor
+        val toUp = isUpConnected() && getUp() is Survivor
+        val toDown = isDownConnected() && getDown() is Survivor
+
+        val blockedLeft = !isLeftConnected()
+        val blockedRight =  !isRightConnected()
+        val blockedUp =  !isUpConnected()
+        val blockedDown = !isDownConnected()
+
+        val connectedCounter = listOf(toLeft, toRight, toUp, toDown).count { it }
+        val blockedCounter = listOf(blockedLeft, blockedRight, blockedUp, blockedDown).count { it }
+        if (blockedCounter != 2 && connectedCounter != 2) {
+            return this // still unknown fix
         }
-        if (counter != 2) {
-            return this
-        }
-        if (isUpConnected() && isDownConnected()) {
+        if (toUp && toDown || blockedLeft && blockedRight) {
             return TraceV(x, y, matrix!!)
         }
-        if (isLeftConnected() && isRightConnected()) {
+        if (toLeft && toRight || blockedUp && blockedDown) {
             return TraceH(x, y, matrix!!)
         }
-        if (isUpConnected() && isLeftConnected()) {
+        if (toUp && toLeft || blockedDown && blockedRight) {
             return TraceJ(x, y, matrix!!)
         }
-        if (isUpConnected() && isRightConnected()) {
+        if (toUp && toRight || blockedDown && blockedLeft) {
             return TraceL(x, y, matrix!!)
         }
-        if (isDownConnected() && isLeftConnected()) {
+        if (toDown && toLeft || blockedUp && blockedRight) {
             return Trace7(x, y, matrix!!)
         }
-        if (isDownConnected() && isRightConnected()) {
+        if (toDown && toRight || blockedUp && blockedLeft) {
             return TraceF(x, y, matrix!!)
         }
         throw IllegalArgumentException("Invalid trace")
     }
 }
 
-class TraceV(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+interface Survivor
+
+class TraceV(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun up(): Boolean = true
     override fun down(): Boolean = true
     override fun basePrice(): Int = 2
     override fun toString(): String = "|"
+    override fun isConnectable(): Boolean = true
 }
 
-class TraceH(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+class TraceH(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun left(): Boolean = true
     override fun right(): Boolean = true
     override fun basePrice(): Int = 3
     override fun toString(): String = "-"
+    override fun isConnectable(): Boolean = true
 }
 
-class TraceF(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+class TraceF(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun down(): Boolean = true
     override fun right(): Boolean = true
     override fun basePrice(): Int = 5
     override fun toString(): String = "F"
+    override fun isConnectable(): Boolean = true
 }
 
-class Trace7(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+class Trace7(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun left(): Boolean = true
     override fun down(): Boolean = true
     override fun basePrice(): Int = 7
     override fun toString(): String = "7"
+    override fun isConnectable(): Boolean = true
 }
 
-class TraceL(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+class TraceL(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun up(): Boolean = true
     override fun right(): Boolean = true
     override fun basePrice(): Int = 11
     override fun toString(): String = "L"
+    override fun isConnectable(): Boolean = true
 }
 
-class TraceJ(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix) {
+class TraceJ(x: Int, y: Int, matrix: Array<Array<Trace>>) : Trace(x, y, matrix), Survivor {
     override fun up(): Boolean = true
     override fun left(): Boolean = true
     override fun basePrice(): Int = 13
     override fun toString(): String = "J"
+    override fun isConnectable(): Boolean = true
 }
 
 fun Char.toTrace(x: Int, y: Int, matrix: Array<Array<Trace>>): Trace {
