@@ -39,7 +39,13 @@ interface Instruction {
     fun reverse(range: LongRange): List<LongRange> {
         val startReverse = reverse(range.first)
         val endInclusive = reverse(range.last)
-        return listOf(LongRange(startReverse, endInclusive))
+        return listOf(toRange(startReverse, endInclusive))
+    }
+    
+    fun toRange(p1: Long, p2: Long): LongRange = if (p1 <= p2) {
+        LongRange(p1, p2)
+    } else {
+        LongRange(p2, p1)
     }
 }
 
@@ -69,14 +75,9 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
     }
 
     private fun reverseRange(range: LongRange): LongRange {
-
         val start = origin.reverse(range.first)
         val end = origin.reverse(range.last)
-        if (start <= end) {
-            return LongRange(start, end)
-        } else {
-            return LongRange(end, start)
-        }
+        return toRange(start, end)
     }
 
     override fun reverse(range: LongRange): List<LongRange> {
@@ -85,11 +86,11 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
         if (rootRange.contains(predicate.threshold)) {
             if (predicate.invoke(predicate.threshold + 1)) {
                 if (rootRange.contains(predicate.threshold + 1)) {
-                    result.add(LongRange(predicate.threshold + 1, rootRange.last))
+                    result.add(toRange(predicate.threshold + 1, rootRange.last))
                 }
             } else {
                 if (rootRange.contains(predicate.threshold - 1)) {
-                    result.add(LongRange(rootRange.first, predicate.threshold - 1))
+                    result.add(toRange(rootRange.first, predicate.threshold - 1))
                 }
             }
         } else { // full add or full deny
@@ -102,9 +103,9 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
 
         if (range.contains(predicate.threshold)) {
             if (!predicate.invoke(predicate.threshold + 1)) {
-                result.add(LongRange(predicate.threshold, range.last))
+                result.add(toRange(predicate.threshold, range.last))
             } else {
-                result.add(LongRange(range.first, predicate.threshold))
+                result.add(toRange(range.first, predicate.threshold))
             }
         } else { // full add or fully deny
             if (predicate.threshold > range.last && !predicate.invoke(range.last)) {
@@ -112,6 +113,9 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
             } else if (predicate.threshold < range.first && !predicate.invoke(range.first)) {
                 result.add(range)
             }
+        }
+        if (result.any {it.first > it.last}) {
+            println("WARNING!! ${range.first} to ${range.last}")
         }
 
         return result
@@ -130,15 +134,30 @@ class Program(val instructions: List<Instruction>) {
         return acc
     }
 
-    fun findRootOf(result: Long): List<Long> {
+    fun showLocations(roots: List<Long>) {
+        var stepResults = mergeRanges(roots.map { LongRange(it, it) })
+        for (i in instructions.indices) {
+            println("${i + 1}\t->\t$stepResults")
+            val instruction = instructions[i]
+            val res = stepResults.map { it.toList() }.flatten().map { instruction.apply(it) }
+            stepResults = mergeRanges(res.map { LongRange(it, it) })
+        }
+        println("R\t->\t$stepResults")
+    }
+    
+    fun findAllRoots(result: Long): List<Long> {
+        return findRootOf(result).map {it.toList()}.flatten()
+    }
+
+    fun findRootOf(result: Long): List<LongRange> {
         var acc = listOf(LongRange(result, result))
         for ((n, i) in instructions.reversed().withIndex()) {
             val step = instructions.size - n
             val ranges = acc.map { i.reverse(it) }.flatten()
             acc = mergeRanges(ranges)
-            println("${step}\t->\t$acc")
+//            println("${step}\t->\t$acc")
         }
-        return acc.map { it.toList() }.flatten()
+        return acc
     }
 
 }
@@ -164,6 +183,10 @@ fun mergeRanges(ranges: List<LongRange>): List<LongRange> {
 
     if (result.lastOrNull() != prev) {
         result.add(prev)
+    }
+
+    if (result.any {it.first > it.last}) {
+        println("WARNING!!")
     }
     return result
 }

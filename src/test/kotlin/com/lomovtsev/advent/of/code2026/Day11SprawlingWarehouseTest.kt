@@ -25,19 +25,22 @@ class Day11SprawlingWarehouseTest {
 
         assertEquals(3545L, program.findLocationId(2026))
     }
-    
+
     @Test
     fun findRootOfLocation() {
         val program = parseProgram(example)
-        
-        val expected = listOf<Long>(412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
+
+        val expected = listOf<Long>(
+            412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
             448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
-            478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507)
+            478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507
+        )
         assertRootAreSources(program, expected, 2026)
-        
-        val actual = program.findRootOf(2026)
+        program.showLocations(expected)
+
+        val actual = program.findAllRoots(2026)
         assertRootAreSources(program, actual, 2026)
-        
+
         assertEquals(expected, actual)
     }
 
@@ -55,37 +58,38 @@ class Day11SprawlingWarehouseTest {
             assertEquals(result, program.findLocationId(root))
         }
     }
-    
+
     @Test
     fun solvePart02() {
         val input = getAdventInput("day11input.txt").filter { it.isNotBlank() }.joinToString("\n")
 
         val program = parseProgram(input)
-        
+
         val roots = program.findRootOf(2026)
-        assertRootAreSources(program, roots, 2026)
-        
-        println(roots)
+        val justHundredVariants = roots.map { it.random() }.subList(0, 100)
+        assertRootAreSources(program, justHundredVariants, 2026)
+        val result = roots.sumOf { it.last - it.first + 1 }
+        println(result)
     }
-    
+
     @Test
     fun testMergeRanges() {
         val rs = listOf(LongRange(0, 7), LongRange(9, 11))
-        
+
         val merged = mergeRanges(rs)
-        
+
         assertEquals(2, merged.size)
-        
+
         val sosedi = listOf(LongRange(0, 7), LongRange(8, 11))
         val mergeSosedi = mergeRanges(sosedi)
         assertEquals(1, mergeSosedi.size)
         assertEquals(LongRange(0, 11), mergeSosedi.first())
-        
+
         val longSameStart = mergeRanges(
             listOf(LongRange(0, 11), LongRange(0, 3))
         )
         assertEquals(LongRange(0, 11), longSameStart.first())
-        
+
         val fuck = listOf(
             LongRange(2393, 2393),
             LongRange(2380, 2380),
