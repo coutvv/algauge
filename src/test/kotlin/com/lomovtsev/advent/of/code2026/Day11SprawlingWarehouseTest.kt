@@ -26,6 +26,21 @@ class Day11SprawlingWarehouseTest {
 
         assertEquals(3545L, program.findLocationId(2026))
     }
+    
+    @Test
+    fun findRootOfLocation() {
+        val program = parseProgram(example)
+        
+        val expected = listOf<Long>(412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447,
+            448, 449, 450, 455, 456, 459, 460, 463, 464, 469, 470, 471, 472, 477,
+            478, 481, 486, 489, 490, 495, 496, 497, 498, 503, 504, 507)
+        assertRootAreSources(program, expected, 2026)
+        
+        val actual = program.findRootOf(2026)
+        assertRootAreSources(program, actual, 2026)
+        
+        assertEquals(expected, actual)
+    }
 
     @Test
     fun solvePart01() {
@@ -36,4 +51,21 @@ class Day11SprawlingWarehouseTest {
         println(program.findLocationId(2026))
     }
 
+    private fun assertRootAreSources(program: Program, roots: List<Long>, result: Long) {
+        roots.forEach { root ->
+            assertEquals(result, program.findLocationId(root))
+        }
+    }
+    
+    @Test
+    fun solvePart02() {
+        val input = getAdventInput("day11input.txt").filter { it.isNotBlank() }.joinToString("\n")
+
+        val program = parseProgram(input)
+        
+        val roots = program.findRootOf(2026)
+        assertRootAreSources(program, roots, 2026)
+        
+        println(roots)
+    }
 }
