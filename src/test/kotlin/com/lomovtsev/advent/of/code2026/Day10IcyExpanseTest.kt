@@ -18,14 +18,52 @@ class Day10IcyExpanseTest {
     @Test
     fun exampleTest() {
         val regions = parseRegions(example)
-        assertEquals(3, regions.size)
         
         var result = 1
-        for (region in regions) {
-            result *= region.minimumSteps()
+        val mins = regions[0].map { region -> region.minimumSteps() }
+        for (min in mins) {
+            result *=  min
         }
+        
+        assertEquals(1, regions.size)
+        assertEquals(listOf(8, 8, 12), mins)
+        assertEquals(8 * 8 * 12, result)
+    }
+    
+    val largeExample = """
+        ###################
+        #@#...#@....#@....#
+        #.#.#.#.###.#.#####
+        #...#.#.#.#.#.#...#
+        #.#####.#.#.#.#.#.#
+        #....S#...#S#...#S#
+        ###################
+
+        #########################
+        #@..#.#@....#@..#.#@....#
+        #.###.#.#####.#.#.#####.#
+        #.....#.#...#.#.#.#.#...#
+        #####.#.#.###.###.#.#.###
+        #....S#....S#....S#....S#
+        #########################
+
+        #########################
+        #@..#...#@....#.#@......#
+        #.#.#.#.#.#####.#.#.#####
+        #.#...#.#.#.....#.#.....#
+        #.#######.#.###.#.#####.#
+        #...#...#.#...#.#.#...#.#
+        #.#.#.###.###.#.#.###.#.#
+        #.#....S#.....#S#...#..S#
+        #########################
+    """.trimIndent()
+    
+    @Test
+    fun testLargeExample() {
+        val result = solveDay10Part01(largeExample)
         assertEquals(48384, result)
     }
+    
    
 
 }

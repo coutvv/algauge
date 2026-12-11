@@ -113,6 +113,14 @@ data class Point(val x: Int, val y: Int) {
         return "($x, $y)"
     }
     
+    fun aroundStraight(): List<Point> {
+        val down = this + Point(1, 0)
+        val up = this + Point(-1, 0)
+        val left = this + Point(0, -1)
+        val right = this + Point(0, +1)
+        return listOf(down, up, left, right)
+    }
+    
     
 }
 

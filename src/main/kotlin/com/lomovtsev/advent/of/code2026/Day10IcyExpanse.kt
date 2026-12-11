@@ -1,10 +1,13 @@
 package com.lomovtsev.advent.of.code2026
 
-fun parseRegions(input: String): List<Region> {
+fun solveDay10Part01(input: String): Long {
+    return parseRegions(input).map { it.sumOf { reg -> reg.minimumSteps() } }.mult()
+}
+
+fun parseRegions(input: String): List<List<Region>> {
     val separatedFields = input.split("\n\n")
-    
-    return separatedFields.map { field -> field.toCharGrid().cutOnSeparated() }
-        .flatten().map { Region(it) }
+
+    return separatedFields.map { field -> field.toCharGrid().cutOnSeparated().map {Region(it)} }
 }
 
 class Region(val grid: GridA<Char>) {
@@ -12,12 +15,39 @@ class Region(val grid: GridA<Char>) {
         val startPoint = grid.find('@')
         val endPoint = grid.find('S')
 
-        TODO("separate all regions and fields")  
-    } 
-
-    override fun toString(): String {
-        return grid.toString()
+        val absoluteMinimumPathSize = endPoint.x - startPoint.x + endPoint.y - startPoint.y
+        val result = makeStep(startPoint, emptyList(), emptySet(), absoluteMinimumPathSize)
+        
+        return result!!
     }
+
+    private fun makeStep(cur: Point, prev: List<Point>, checked: Set<Point>, absMin: Int): Int? {
+        if (grid[cur] == 'S') {
+            return checked.size 
+        }
+        val nextSteps = findNext(cur, checked)
+        var minSize: Int? = null
+        for (p in nextSteps) {
+            val pathSize = makeStep(p, prev + cur, checked + cur, absMin)
+            if (pathSize == absMin) {
+                minSize = pathSize
+                break
+            } 
+            if (minSize == null || pathSize != null && minSize > pathSize) {
+                minSize = pathSize
+            }
+        }
+        return minSize
+    }
+    
+    fun findNext(cur: Point, prev: Set<Point>): List<Point> {
+        val nextPoints = cur.aroundStraight()
+            .filter { (grid.getOrNull(it) == '.' || grid.getOrNull(it) == 'S') && it !in prev }
+        return nextPoints
+    }
+
+
+    override fun toString(): String = grid.toString()
 }
 
 
@@ -25,7 +55,13 @@ class GridA<T>(val height: Int, val width: Int, init: (x: Int, y: Int) -> T) {
     private val cells = MutableList(height * width) { init(it % height, it / height) }
 
     operator fun get(x: Int, y: Int): T = cells[y * height + x]
-    operator fun set(x: Int, y: Int, v: T) { cells[y * height + x] = v }
+    operator fun set(x: Int, y: Int, v: T) {
+        cells[y * height + x] = v
+    }
+
+    operator fun get(p: Point) = get(p.x, p.y)
+
+    fun getOrNull(p: Point) = getOrNull(p.x, p.y)
 
     fun getOrNull(x: Int, y: Int): T? =
         if (x in 0 until height && y in 0 until width) get(x, y) else null
@@ -33,18 +69,18 @@ class GridA<T>(val height: Int, val width: Int, init: (x: Int, y: Int) -> T) {
     override fun toString() = (0 until width).joinToString("\n") { y ->
         (0 until height).joinToString("") { x -> get(x, y).toString() }
     }
-    
+
     fun find(target: T): Point {
         for (x in 0 until height) {
             for (y in 0 until width) {
-                if (this[x,y] == target) {
+                if (this[x, y] == target) {
                     return Point(x, y)
                 }
             }
         }
         throw IllegalStateException("No target found")
     }
-    
+
     private fun findInnerWallIndexes(): List<Int> {
         val result = mutableListOf<Int>()
         for (j in 1 until width - 1) {
@@ -63,9 +99,9 @@ class GridA<T>(val height: Int, val width: Int, init: (x: Int, y: Int) -> T) {
         }
         return result
     }
-    
+
     fun cutOnSeparated(): List<GridA<T>> {
-        val wallIndexes = findInnerWallIndexes() + (width - 1) 
+        val wallIndexes = findInnerWallIndexes() + (width - 1)
         var prev = 0
         val result = mutableListOf<GridA<T>>()
         for (delta in wallIndexes) {
@@ -76,7 +112,7 @@ class GridA<T>(val height: Int, val width: Int, init: (x: Int, y: Int) -> T) {
         }
         return result
     }
-    
+
 }
 
 fun String.toCharGrid(): GridA<Char> {
