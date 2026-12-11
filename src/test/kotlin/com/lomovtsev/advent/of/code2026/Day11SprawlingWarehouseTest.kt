@@ -76,6 +76,23 @@ class Day11SprawlingWarehouseTest {
         
         assertEquals(2, merged.size)
         
-        val sosedi = listOf(Long)
+        val sosedi = listOf(LongRange(0, 7), LongRange(8, 11))
+        val mergeSosedi = mergeRanges(sosedi)
+        assertEquals(1, mergeSosedi.size)
+        assertEquals(LongRange(0, 11), mergeSosedi.first())
+        
+        val longSameStart = mergeRanges(
+            listOf(LongRange(0, 11), LongRange(0, 3))
+        )
+        assertEquals(LongRange(0, 11), longSameStart.first())
+        
+        val fuck = listOf(
+            LongRange(2393, 2393),
+            LongRange(2380, 2380),
+            LongRange(2389, 2390),
+            LongRange(2383, 2384),
+        )
+        val mergeFuck = mergeRanges(fuck)
+        assertEquals(2380, mergeFuck.first().first)
     }
 }

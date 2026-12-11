@@ -67,7 +67,7 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
     override fun reverse(value: Long): Long {
         throw IllegalStateException("incorrect ifcontainer call")
     }
-    
+
     private fun reverseRange(range: LongRange): LongRange {
 
         val start = origin.reverse(range.first)
@@ -79,9 +79,9 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
         }
     }
 
-    override fun reverse(resRange: LongRange): List<LongRange> {
+    override fun reverse(range: LongRange): List<LongRange> {
         val result = mutableListOf<LongRange>()
-        val rootRange = reverseRange(resRange)
+        val rootRange = reverseRange(range)
         if (rootRange.contains(predicate.threshold)) {
             if (predicate.invoke(predicate.threshold + 1)) {
                 if (rootRange.contains(predicate.threshold + 1)) {
@@ -100,17 +100,17 @@ class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) 
             }
         }
 
-        if (resRange.contains(predicate.threshold)) {
+        if (range.contains(predicate.threshold)) {
             if (!predicate.invoke(predicate.threshold + 1)) {
-                result.add(LongRange(predicate.threshold, resRange.last))
+                result.add(LongRange(predicate.threshold, range.last))
             } else {
-                result.add(LongRange(resRange.first, predicate.threshold))
+                result.add(LongRange(range.first, predicate.threshold))
             }
         } else { // full add or fully deny
-            if (predicate.threshold > resRange.last && !predicate.invoke(resRange.last)) {
-                result.add(resRange)
-            } else if (predicate.threshold < resRange.first && !predicate.invoke(resRange.first)) {
-                result.add(resRange)
+            if (predicate.threshold > range.last && !predicate.invoke(range.last)) {
+                result.add(range)
+            } else if (predicate.threshold < range.first && !predicate.invoke(range.first)) {
+                result.add(range)
             }
         }
 
@@ -133,19 +133,21 @@ class Program(val instructions: List<Instruction>) {
     fun findRootOf(result: Long): List<Long> {
         var acc = listOf(LongRange(result, result))
         for ((n, i) in instructions.reversed().withIndex()) {
-            val ranges = acc.map { i.reverse(it) }.flatten().sortedBy { it.first }
+            val step = instructions.size - n
+            val ranges = acc.map { i.reverse(it) }.flatten()
             acc = mergeRanges(ranges)
-            println("${instructions.size - n}\t->\t$acc")
+            println("${step}\t->\t$acc")
         }
-        return acc.map { it.sorted() }.flatten()
+        return acc.map { it.toList() }.flatten()
     }
 
 }
 
-fun mergeRanges(sortedRanges: List<LongRange>): List<LongRange> {
-    if (sortedRanges.size < 2) {
-        return sortedRanges
+fun mergeRanges(ranges: List<LongRange>): List<LongRange> {
+    if (ranges.size < 2) {
+        return ranges
     }
+    val sortedRanges = ranges.sortedWith(compareBy({ it.first }, { it.last }))
     val result = mutableListOf<LongRange>()
     var prev = sortedRanges.first()
     var i = 1
