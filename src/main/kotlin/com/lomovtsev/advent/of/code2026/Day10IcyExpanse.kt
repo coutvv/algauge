@@ -1,11 +1,12 @@
 package com.lomovtsev.advent.of.code2026
 
 fun solveDay10Part01(input: String): Long {
-    return parseRegions(input).map { it.sumOf { reg -> reg.minimumSteps() } }.mult()
+    val parts= parseRegions(input).map { it.sumOf { reg -> reg.minimumSteps() } }
+    return parts.mult()
 }
 
 fun parseRegions(input: String): List<List<Region>> {
-    val separatedFields = input.split("\n\n")
+    val separatedFields = input.split("\n\n").map { it.trim() }
 
     return separatedFields.map { field -> field.toCharGrid().cutOnSeparated().map {Region(it)} }
 }

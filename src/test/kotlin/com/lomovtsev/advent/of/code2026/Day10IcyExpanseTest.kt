@@ -64,6 +64,14 @@ class Day10IcyExpanseTest {
         assertEquals(48384, result)
     }
     
+    @Test
+    fun solvePart01() {
+        val input = getAdventInput("day10input.txt").joinToString("\n")
+        val result = solveDay10Part01(input)
+        
+        println(result)
+        assertEquals(43687987200, result)
+    }
    
 
 }
