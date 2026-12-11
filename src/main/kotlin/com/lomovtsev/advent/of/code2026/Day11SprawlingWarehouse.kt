@@ -20,9 +20,9 @@ fun parseProgram(input: String): Program {
                 println("WARNING!! ${parts[8]}")
             }
             if (parts[7] == "<") {
-                IfContainer(base) { v -> v < comp }
+                IfContainer(base, InstructionPredicate(comp) { v -> v < comp })
             } else {
-                IfContainer(base) { v -> v > comp }
+                IfContainer(base, InstructionPredicate(comp) { v -> v > comp })
             }
         } else {
             base
@@ -33,38 +33,90 @@ fun parseProgram(input: String): Program {
 
 interface Instruction {
     fun apply(value: Long): Long
-    
-    fun reverse(value: Long): List<Long>
+
+    fun reverse(value: Long): Long
+
+    fun reverse(range: LongRange): List<LongRange> {
+        val startReverse = reverse(range.first)
+        val endInclusive = reverse(range.last)
+        return listOf(LongRange(startReverse, endInclusive))
+    }
 }
 
 class RegAccumulate(val diff: Long) : Instruction {
     override fun apply(value: Long): Long = value + diff
-    override fun reverse(value: Long): List<Long> = listOf(value - diff)
+    override fun reverse(value: Long): Long = value - diff
 }
 
 class RegSubtracter(val diff: Long) : Instruction {
     override fun apply(value: Long): Long = diff - value
-    override fun reverse(value: Long): List<Long> = listOf(diff - value)
+    override fun reverse(value: Long) = diff - value
 }
 
-class IfContainer(val origin: Instruction, val predicate: (Long) -> Boolean) : Instruction {
+data class InstructionPredicate(val threshold: Long, val predicate: (Long) -> Boolean) {
+    fun invoke(value: Long): Boolean = predicate.invoke(value)
+}
+
+class IfContainer(val origin: Instruction, val predicate: InstructionPredicate) : Instruction {
     override fun apply(value: Long): Long = if (predicate.invoke(value)) {
         origin.apply(value)
     } else {
         value
     }
 
-    override fun reverse(value: Long): List<Long> {
-        val reversed = origin.reverse(value).first()
-        if (predicate(reversed) && !predicate(value)) {
-            return listOf(value, reversed)
-        } else if (predicate(reversed)) {
-            return listOf(reversed)
-        } else if (!predicate(value)) {
-            return listOf(value)
+    override fun reverse(value: Long): Long {
+        throw IllegalStateException("incorrect ifcontainer call")
+    }
+    
+    private fun reverseRange(range: LongRange): LongRange {
+
+        val start = origin.reverse(range.first)
+        val end = origin.reverse(range.last)
+        if (start <= end) {
+            return LongRange(start, end)
+        } else {
+            return LongRange(end, start)
         }
-        return listOf() // invalid instruction, see Godel Theorem 
-    } 
+    }
+
+    override fun reverse(resRange: LongRange): List<LongRange> {
+        val result = mutableListOf<LongRange>()
+        val rootRange = reverseRange(resRange)
+        if (rootRange.contains(predicate.threshold)) {
+            if (predicate.invoke(predicate.threshold + 1)) {
+                if (rootRange.contains(predicate.threshold + 1)) {
+                    result.add(LongRange(predicate.threshold + 1, rootRange.last))
+                }
+            } else {
+                if (rootRange.contains(predicate.threshold - 1)) {
+                    result.add(LongRange(rootRange.first, predicate.threshold - 1))
+                }
+            }
+        } else { // full add or full deny
+            if (predicate.threshold > rootRange.last && predicate.invoke(rootRange.last)) {
+                result.add(rootRange)
+            } else if (predicate.threshold < rootRange.first && predicate.invoke(rootRange.first)) {
+                result.add(rootRange)
+            }
+        }
+
+        if (resRange.contains(predicate.threshold)) {
+            if (!predicate.invoke(predicate.threshold + 1)) {
+                result.add(LongRange(predicate.threshold, resRange.last))
+            } else {
+                result.add(LongRange(resRange.first, predicate.threshold))
+            }
+        } else { // full add or fully deny
+            if (predicate.threshold > resRange.last && !predicate.invoke(resRange.last)) {
+                result.add(resRange)
+            } else if (predicate.threshold < resRange.first && !predicate.invoke(resRange.first)) {
+                result.add(resRange)
+            }
+        }
+
+        return result
+    }
+
 }
 
 class Program(val instructions: List<Instruction>) {
@@ -77,14 +129,39 @@ class Program(val instructions: List<Instruction>) {
         }
         return acc
     }
-    
+
     fun findRootOf(result: Long): List<Long> {
-        var acc = setOf(result)
+        var acc = listOf(LongRange(result, result))
         for ((n, i) in instructions.reversed().withIndex()) {
-            acc = acc.map { i.reverse(it) }.flatten().toSet()
-//            println("${instructions.size - n}\t->\t$acc")
+            val ranges = acc.map { i.reverse(it) }.flatten().sortedBy { it.first }
+            acc = mergeRanges(ranges)
+            println("${instructions.size - n}\t->\t$acc")
         }
-        return acc.sorted()
+        return acc.map { it.sorted() }.flatten()
     }
 
+}
+
+fun mergeRanges(sortedRanges: List<LongRange>): List<LongRange> {
+    if (sortedRanges.size < 2) {
+        return sortedRanges
+    }
+    val result = mutableListOf<LongRange>()
+    var prev = sortedRanges.first()
+    var i = 1
+    do {
+        val cur = sortedRanges[i]
+        if (prev.contains(cur.first) || prev.last + 1 == cur.first) {
+            prev = LongRange(prev.first, cur.last)
+        } else {
+            result.add(prev)
+            prev = cur
+        }
+        i++
+    } while (cur != sortedRanges.last())
+
+    if (result.lastOrNull() != prev) {
+        result.add(prev)
+    }
+    return result
 }

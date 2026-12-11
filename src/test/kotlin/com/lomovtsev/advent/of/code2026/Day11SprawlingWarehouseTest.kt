@@ -21,7 +21,6 @@ class Day11SprawlingWarehouseTest {
 
     @Test
     fun findLocationId() {
-
         val program = parseProgram(example)
 
         assertEquals(3545L, program.findLocationId(2026))
@@ -67,5 +66,16 @@ class Day11SprawlingWarehouseTest {
         assertRootAreSources(program, roots, 2026)
         
         println(roots)
+    }
+    
+    @Test
+    fun testMergeRanges() {
+        val rs = listOf(LongRange(0, 7), LongRange(9, 11))
+        
+        val merged = mergeRanges(rs)
+        
+        assertEquals(2, merged.size)
+        
+        val sosedi = listOf(Long)
     }
 }
