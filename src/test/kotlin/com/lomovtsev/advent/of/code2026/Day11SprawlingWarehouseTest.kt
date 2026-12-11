@@ -24,7 +24,16 @@ class Day11SprawlingWarehouseTest {
 
         val program = parseProgram(example)
 
-        assertEquals(3545, program.findLocationId(2026))
+        assertEquals(3545L, program.findLocationId(2026))
+    }
+
+    @Test
+    fun solvePart01() {
+        val input = getAdventInput("day11input.txt").filter { it.isNotBlank() }.joinToString("\n")
+
+        val program = parseProgram(input)
+
+        println(program.findLocationId(2026))
     }
 
 }
