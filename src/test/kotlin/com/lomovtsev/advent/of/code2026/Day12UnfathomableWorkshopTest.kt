@@ -1,0 +1,83 @@
+package com.lomovtsev.advent.of.code2026
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+
+class Day12UnfathomableWorkshopTest {
+    @Test
+    fun solvePart01() {
+    }
+
+    @Test
+    fun solvePart02() {
+    }
+
+    @Test
+    fun testExample() {
+        val rooms = parseWorkshopSchematic(example)
+        
+        assertEquals(4, rooms.size)
+    }
+
+}
+
+val example = """
+    Room "T":
+
+    92tt9
+    2929t
+    TTt2T
+    ttt29
+    99t9t
+
+    ##.##
+    ##..#
+    ..#..
+    #...#
+    ##.##
+
+
+    Room "t":
+
+    t9tt9
+    9t2tt
+    t9t9t
+    tt22t
+    9tt29
+
+    ##.##
+    ##..#
+    ..#..
+    #..##
+    ##.##
+
+
+    Room "9":
+
+    92229
+    ttt9t
+    t2ttt
+    t9t29
+    9tt9t
+
+    ##.##
+    ###.#
+    ..#..
+    #.###
+    ##.##
+
+
+    Room "2":
+
+    92299
+    222t2
+    222t2
+    9t222
+    29229
+
+    ##.##
+    #..##
+    ..#..
+    ##..#
+    ##.##
+""".trimIndent()
